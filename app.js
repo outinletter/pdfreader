@@ -30,7 +30,7 @@ const ICONS = {
   hl: 'M14 4l6 6-8 8H8l-4-4V10z M9 20h11', ul: 'M7 4v7a5 5 0 0 0 10 0V4 M5 21h14',
   st: 'M4 12h16 M8 7c1-2 3-3 5-3 3 0 4 1.5 4 3 M7 17c1 2 3 3 5 3 3 0 5-1.5 5-3.5',
   note: 'M4 5h16v11H10l-4 4v-4H4z', rect: 'M4 6h16v12H4z', ellipse: 'M3 12a9 6 0 1 0 18 0 9 6 0 1 0-18 0',
-  arrow: 'M5 19L19 5 M10 5h9v9', line: 'M5 19L19 5', thumbs: 'M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z', bookmark: 'M6 3h12v18l-6-4-6 4z', outline: 'M4 6h16 M4 12h10 M4 18h13', library: 'M4 4h4v16H4z M10 4h4v16h-4z M16 5l4 1-3.5 14-4-1z', folder: 'M3 6h6l2 2h10v11H3z', save: 'M12 4v11 M7 11l5 5 5-5 M5 20h14', vScroll: 'M7 3h10v7H7z M7 14h10v7H7z', vH: 'M3 7h7v10H3z M14 7h7v10h-7z', vOne: 'M7 3h10v18H7z', vTwo: 'M3 5h8v14H3z M13 5h8v14h-8z', undo: 'M9 14L4 9l5-5 M4 9h10a6 6 0 0 1 0 12h-3', redo: 'M15 14l5-5-5-5 M20 9H10a6 6 0 0 0 0 12h3', eraser: 'M20 20H9l-5-5 10-10 6 6-8 9 M8 11l6 6',
+  arrow: 'M5 19L19 5 M10 5h9v9', line: 'M5 19L19 5', thumbs: 'M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z', bookmark: 'M6 3h12v18l-6-4-6 4z', outline: 'M4 6h16 M4 12h10 M4 18h13', library: 'M4 4h4v16H4z M10 4h4v16h-4z M16 5l4 1-3.5 14-4-1z', folder: 'M3 6h6l2 2h10v11H3z', save: 'M12 4v11 M7 11l5 5 5-5 M5 20h14', vScroll: 'M4 3h7l3 3v15H4z M11 3v3h3 M19 8v8 M17 10l2-2 2 2 M17 14l2 2 2-2', vH: 'M5 3h7l3 3v10H5z M12 3v3h3 M3 20h18 M6 18l-3 2 3 2 M18 18l3 2-3 2', vOne: 'M6 3h8l4 4v14H6z M14 3v4h4', vTwo: 'M2.5 5h8l2 2v12h-10z M10.5 5v2h2 M13.5 7l2-2h6v14h-8z', undo: 'M9 14L4 9l5-5 M4 9h10a6 6 0 0 1 0 12h-3', redo: 'M15 14l5-5-5-5 M20 9H10a6 6 0 0 0 0 12h3', eraser: 'M20 20H9l-5-5 10-10 6 6-8 9 M8 11l6 6',
 };
 const iconSvg = (n, fill = false) => `<svg class="ic${fill ? ' fill' : ''}" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="${ICONS[n]}"${n === 'more' ? ' stroke-width="3.2"' : ''}/></svg>`;
 const initIcons = () => $$('i[data-icon]').forEach(i => { i.innerHTML = iconSvg(i.dataset.icon); });
@@ -904,12 +904,13 @@ function renderBms() {
   const build = pid => {
     const ul = el('ul');
     for (const b of bms.filter(x => (x.parent || null) === pid)) {
-      const li = el('li'), row = el('div', { class: 'item', draggable: 'true', 'data-id': b.id });
+      const li = el('li'), row = el('div', { class: 'item' + (b.type === 'folder' ? ' isfolder' : ''), draggable: 'true', 'data-id': b.id });
       if (b.type === 'bm' && b.page === S.cur) row.classList.add('act');
       const kids = bms.filter(x => x.parent === b.id).length;
       const lead = b.type === 'folder'
-        ? el('button', { class: 'caret', 'aria-label': b.open ? '폴더 접기' : '폴더 펼치기', 'aria-expanded': !!b.open, text: b.open ? '▾' : '▸', onclick: () => { b.open = !b.open; bmsChanged(); } })
+        ? el('button', { class: 'caret', 'aria-label': b.open ? '폴더 접기' : '폴더 펼치기', 'aria-expanded': !!b.open, onclick: () => { b.open = !b.open; bmsChanged(); } })
         : el('button', { class: 'dot', 'aria-label': '색상 변경', style: `color:${b.color}`, onclick: () => { const i = COLORS.indexOf(b.color); b.color = COLORS[(i + 1) % COLORS.length]; bmsChanged(); } }, el('span', { style: `display:block;width:100%;height:100%;border-radius:50%;background:${b.color}` }));
+      if (b.type === 'folder') { lead.innerHTML = iconSvg('chevD'); lead.classList.toggle('closed', !b.open); }
       const lbl = el('button', { class: 'lbl', onclick: () => { if (b.type === 'folder') { b.open = !b.open; bmsChanged(); } else gotoPage(b.page); }, ondblclick: () => startRename(b.id) },
         el('b', { text: b.title || '(이름 없음)' }), el('small', { text: b.type === 'folder' ? `폴더 · ${kids}개` : `${b.page}쪽` }));
       const acts = el('div', { class: 'acts' },
@@ -947,8 +948,8 @@ function shiftBm(id, dir) {
 function startRename(id) { S.renaming = id; renderBms(); }
 function editInline(node, id) {
   const b = S.meta.bms.find(x => x.id === id); S.renaming = null; if (!b) return;
-  const inp = el('input', { type: 'text', 'aria-label': '북마크 이름', value: b.title }); inp.style.width = '100%';
-  node.replaceWith(inp); inp.focus(); inp.select();
+  const inp = el('input', { type: 'text', 'aria-label': '북마크 이름', value: b.title });
+  inp.className = 'binp'; (node.closest('.lbl') || node).replaceWith(inp); inp.focus(); inp.select();
   let done = false;
   const fin = ok => { if (done) return; done = true; if (ok) { b.title = inp.value.trim() || b.title; bmsChanged(); } else renderBms(); };
   inp.addEventListener('keydown', e => { if (e.key === 'Enter') fin(true); else if (e.key === 'Escape') fin(false); e.stopPropagation(); });
