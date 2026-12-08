@@ -1018,7 +1018,7 @@ async function pageText(i) {
 async function runSearch(q) {
   if (!S.doc) return; q = q.trim(); S.query = q; const tok = ++S.searchTok; S.results = []; S.resIdx = -1;
   for (const p of S.pages) if (p.rendered) markHits(p);
-  const root = $('#p-search'); setTab('search');
+  const root = $('#p-search'); setTab('search', false); setCnt(q ? '검색 중…' : '');
   if (!q) { root.replaceChildren(el('div', { class: 'hint', text: '검색어를 입력하세요.' })); return; }
   const lq = q.toLowerCase(), prog = el('div', { class: 'stat', text: '검색 중…' }), list = el('div');
   root.replaceChildren(prog, list);
@@ -1034,10 +1034,12 @@ async function runSearch(q) {
     if (i % 20 === 0) { prog.textContent = `검색 중… ${i + 1}/${S.pages.length}쪽 · ${S.results.length}건`; await new Promise(r => setTimeout(r)); }
   }
   prog.textContent = S.results.length ? `${S.results.length}건 (Enter: 다음, Shift+Enter: 이전)` : '결과가 없습니다.';
+  setCnt(S.results.length ? '' : '결과 없음');
   if (S.results.length) goResult(0);
 }
+const setCnt = t => { $('#searchCnt').textContent = t; };
 function goResult(i) {
-  if (!S.results.length) return; S.resIdx = (i + S.results.length) % S.results.length; const r = S.results[S.resIdx];
+  if (!S.results.length) return; S.resIdx = (i + S.results.length) % S.results.length; const r = S.results[S.resIdx]; setCnt(`${S.resIdx + 1} / ${S.results.length}`);
   $$('#p-search .item').forEach((e, k) => e.classList.toggle('act', k === S.resIdx));
   gotoPage(r.page); setTimeout(() => { for (const p of S.pages) if (p.rendered) markHits(p); $('.hit.cur')?.scrollIntoView({ block: 'center', inline: 'nearest' }); }, 250);
 }
@@ -1296,9 +1298,12 @@ function buildVMenu() {
 /* ---------- 최소 화면: 주석 도구 줄·검색창·도구 모음 숨김 ---------- */
 function setTools(on) { document.body.classList.toggle('tools', on); $('#btnTools').setAttribute('aria-expanded', on); localStorage.tools = on ? '1' : '0'; }
 $('#btnTools').onclick = () => setTools(!document.body.classList.contains('tools'));
-function openSearch() { document.body.classList.add('searching'); const i = $('#searchIn'); i.focus(); i.select(); }
-$('#btnSearch').onclick = () => { if (document.body.classList.contains('searching') && !$('#searchIn').value) document.body.classList.remove('searching'); else openSearch(); };
-$('#searchIn').addEventListener('keydown', e => { if (e.key === 'Escape') { if (!e.target.value) document.body.classList.remove('searching'); e.target.blur(); viewer().focus(); } });
+function openSearch() { document.body.classList.add('searching'); const i = $('#searchIn'); i.focus(); i.select(); setTimeout(() => { if (document.body.classList.contains('searching') && document.activeElement !== i && !$('#searchIn').value) { i.focus(); i.select(); } }, 200); } // 레이아웃 갱신이 포커스를 가져가도 입력 칸에 되돌린다
+function closeSearch() { document.body.classList.remove('searching'); const i = $('#searchIn'); i.value = ''; i.blur(); if (S.doc && (S.query || S.results.length)) runSearch(''); setCnt(''); viewer().focus(); }
+$('#btnSDone').onclick = closeSearch;
+$('#btnSPrev').onclick = () => goResult(S.resIdx - 1); $('#btnSNext').onclick = () => goResult(S.resIdx + 1);
+$('#btnSearch').onclick = () => { if (document.body.classList.contains('searching')) closeSearch(); else openSearch(); };
+$('#searchIn').addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); closeSearch(); } });
 function toggleChrome() { document.body.classList.toggle('immersive'); if (document.body.classList.contains('immersive')) toast('도구 모음 숨김 — 우상단 ⌄ 또는 Ctrl+. 로 복원'); }
 $('#chromeBtn').onclick = toggleChrome;
 if (localStorage.tools === '1') setTools(true);

@@ -41,7 +41,6 @@
         <button class="ib" data-view="spread" aria-label="두 쪽 보기" title="두 쪽 보기"><i data-icon="vTwo"></i></button>
       </div>
       <span class="vsep" aria-hidden="true"></span>
-      <input id="searchIn" type="search" placeholder="검색" aria-label="문서 내 검색">
       <button id="btnSearch" class="ib" aria-label="검색" title="검색 (Ctrl+F)"><i data-icon="search"></i></button>
       <button id="btnBm" class="ib" aria-label="현재 쪽 북마크" title="현재 쪽 북마크 (Ctrl+B)"><i data-icon="star"></i></button>
       <span class="vsep" aria-hidden="true"></span>
@@ -78,6 +77,12 @@
     <select id="eraserSel" aria-label="지우개 방식">
       <option value="obj">개체 지우기</option><option value="p6">부분 지우기 · 가늘게</option><option value="p14">부분 지우기 · 보통</option><option value="p28">부분 지우기 · 넓게</option>
     </select>
+  </div>
+  <div class="row" id="row3" role="search">
+    <div class="sfield"><i data-icon="search"></i><input id="searchIn" type="search" placeholder="문서에서 검색" aria-label="문서 내 검색" enterkeyhint="search"><span id="searchCnt" aria-live="polite"></span></div>
+    <button id="btnSPrev" class="ib" aria-label="이전 결과" title="이전 결과 (Shift+Enter)"><i data-icon="chevD" style="transform:rotate(180deg)"></i></button>
+    <button id="btnSNext" class="ib" aria-label="다음 결과" title="다음 결과 (Enter)"><i data-icon="chevD"></i></button>
+    <button id="btnSDone" class="tb">완료</button>
   </div>
   <div id="prog" aria-hidden="true"><i></i></div>
 </header>
