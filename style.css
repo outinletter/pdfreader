@@ -450,3 +450,14 @@ body.searching #row3{display:flex}
 #btnAutoBm{display:inline-flex;align-items:center;gap:5px;font-weight:600;color:var(--acc);padding:0 10px}
 #btnAutoBm .ic{width:20px;height:20px}
 @media (max-width:1100px){#btnAutoBm span{display:none}}
+
+/* ===== 균형 배치: 상단바 열 폭을 내용에 맞추고, 도구 줄은 가운데 정렬 ===== */
+#row1{grid-template-columns:auto minmax(0,1fr) auto}
+.zc{justify-content:center}
+.zr,.zl{flex:none}
+#btnAutoBm{white-space:nowrap;flex:none;min-height:40px;font-size:13px;margin-right:2px}
+#btnAutoBm span{white-space:nowrap}
+@media (max-width:1560px){#btnAutoBm span{display:none}#btnAutoBm{padding:0 8px}}
+body.tools #row2{justify-content:center;gap:10px}
+#row2 .grp{align-items:center}
+#sidehead,.panel .mut,#p-bms .empty{font-size:13px}
