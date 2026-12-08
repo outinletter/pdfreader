@@ -485,3 +485,17 @@ body.tools #row2{justify-content:center;gap:10px}
 #p-bms .item .lbl b{display:block;width:auto;line-height:1.3;-webkit-line-clamp:unset}
 #p-bms .item .lbl small{display:block;width:auto;overflow:visible}
 #p-bms .item:hover .lbl small,#p-bms .item:focus-within .lbl small{display:none}
+
+/* ===== 북마크 목록: 대·소 북마크 계층 (대 북마크=제목+오른쪽 화살표, 소 북마크=들여쓰기+왼쪽 세로선) ===== */
+#p-bms .tree>ul>li>.item{min-height:44px;padding:0 6px 0 12px;border-radius:8px}
+#p-bms .item .lbl{min-height:44px;padding:6px 0}
+#p-bms .item .lbl b{white-space:normal;font-weight:500;font-size:14px;line-height:1.25;letter-spacing:.01em;text-transform:uppercase}
+#p-bms .item .caret{order:2;width:32px;height:32px;display:grid;place-items:center;border-radius:8px;flex:none}
+#p-bms .item .caret .ic{width:18px;height:18px}
+#p-bms .item .caret.closed .ic{transform:rotate(-90deg)}
+#p-bms .tree ul ul{margin:0 0 4px 14px;padding-left:0;border-left:1px solid var(--line)}
+#p-bms .tree ul ul .item{min-height:38px;padding:0 6px 0 18px;margin-left:0}
+#p-bms .tree ul ul .item .lbl{min-height:38px}
+#p-bms .tree ul ul .item .lbl b{font-size:13px;font-weight:400}
+#p-bms .item .acts,#p-bms .item .lbl small,#p-bms .item .dot{display:none!important}
+#p-bms .item.isfolder .lbl b::before{display:none}

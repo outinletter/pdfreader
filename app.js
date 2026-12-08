@@ -953,19 +953,19 @@ function renderBms() {
       const li = el('li'), row = el('div', { class: 'item' + (b.type === 'folder' ? ' isfolder' : ''), draggable: 'true', 'data-id': b.id });
       if (b.type === 'bm' && b.page === S.cur) row.classList.add('act');
       const kids = bms.filter(x => x.parent === b.id).length;
-      const lead = b.type === 'folder'
-        ? el('button', { class: 'caret', 'aria-label': b.open ? '폴더 접기' : '폴더 펼치기', 'aria-expanded': !!b.open, onclick: () => { b.open = !b.open; bmsChanged(); } })
-        : el('button', { class: 'dot', 'aria-label': '색상 변경', style: `color:${b.color}`, onclick: () => { const i = COLORS.indexOf(b.color); b.color = COLORS[(i + 1) % COLORS.length]; bmsChanged(); } }, el('span', { style: `display:block;width:100%;height:100%;border-radius:50%;background:${b.color}` }));
-      if (b.type === 'folder') { lead.innerHTML = iconSvg('chevD'); lead.classList.toggle('closed', !b.open); }
       const lbl = el('button', { class: 'lbl', onclick: () => { if (b.type === 'folder') { b.open = !b.open; bmsChanged(); } else gotoPage(b.page); }, ondblclick: () => startRename(b.id) },
-        el('b', { text: b.title || '(이름 없음)' }), el('small', { text: b.type === 'folder' ? `폴더 · ${kids}개` : `${b.page}쪽` }));
-      const acts = el('div', { class: 'acts' },
-        el('button', { class: 'mini', 'aria-label': '위로', text: '▲', onclick: () => shiftBm(b.id, -1) }),
-        el('button', { class: 'mini', 'aria-label': '아래로', text: '▼', onclick: () => shiftBm(b.id, 1) }),
-        el('button', { class: 'mini', 'aria-label': '이름 변경', text: '✎', onclick: () => startRename(b.id) }),
-        el('button', { class: 'mini', 'aria-label': '삭제', text: '✕', onclick: () => removeBm(b.id) }));
-      row.append(lead, lbl, acts); li.append(row);
-      if (b.type === 'folder' && b.open) li.append(build(b.id));
+        el('b', { text: b.title || '(이름 없음)' }));
+      row.append(lbl);
+      if (kids || b.type === 'folder') {
+        const car = el('button', { class: 'caret', 'aria-label': b.open ? '접기' : '펼치기', 'aria-expanded': !!b.open, onclick: () => { b.open = !b.open; bmsChanged(); } });
+        car.innerHTML = iconSvg('chevD'); car.classList.toggle('closed', !b.open); row.append(car);
+      }
+      row.addEventListener('contextmenu', e => { e.preventDefault(); bmMenu(b, e.clientX, e.clientY); });
+      let lp = 0;
+      row.addEventListener('pointerdown', e => { if (e.pointerType !== 'touch') return; const x = e.clientX, y = e.clientY; lp = setTimeout(() => bmMenu(b, x, y), 600); });
+      ['pointerup', 'pointercancel', 'pointermove', 'dragstart'].forEach(t => row.addEventListener(t, () => clearTimeout(lp)));
+      li.append(row);
+      if ((b.type === 'folder' || kids) && b.open) li.append(build(b.id));
       ul.append(li);
       row.addEventListener('dragstart', e => { S.drag = b.id; e.dataTransfer.setData('text/plain', b.id); e.dataTransfer.effectAllowed = 'move'; });
       row.addEventListener('dragend', () => { S.drag = null; $$('.item[class*=drop]').forEach(r => r.classList.remove('dropbefore', 'dropafter', 'dropinside')); });
@@ -977,6 +977,14 @@ function renderBms() {
   };
   root.append(el('div', { class: 'tree' }, build(null)));
   if (S.renaming) { const inp = $(`.item[data-id="${S.renaming}"] .lbl b`); if (inp) editInline(inp, S.renaming); }
+}
+function bmMenu(b, x, y) {
+  const m = $('#vmenu'); m.replaceChildren();
+  const act = (t, fn) => el('button', { role: 'menuitem', onclick: () => { m.hidden = true; fn(); } }, t);
+  m.append(act('이름 변경', () => startRename(b.id)), act('위로 이동', () => shiftBm(b.id, -1)), act('아래로 이동', () => shiftBm(b.id, 1)),
+    ...(b.type === 'bm' ? [act('색상 바꾸기', () => { const i = COLORS.indexOf(b.color); b.color = COLORS[(i + 1) % COLORS.length]; bmsChanged(); })] : []),
+    act('삭제', () => removeBm(b.id)));
+  m.hidden = false; m.style.left = Math.min(x, innerWidth - m.offsetWidth - 8) + 'px'; m.style.top = Math.min(y, innerHeight - m.offsetHeight - 8) + 'px'; m.style.right = 'auto';
 }
 function dropZone(e, row, b) { const r = row.getBoundingClientRect(), f = (e.clientY - r.top) / r.height; if (b.type === 'folder') return f < .25 ? 'before' : f > .75 ? 'after' : 'inside'; return f < .5 ? 'before' : 'after'; }
 function moveBm(id, targetId, zone) {
