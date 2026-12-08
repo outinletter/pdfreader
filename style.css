@@ -419,3 +419,27 @@ body.searching #row3{display:flex}
 .sfield #searchIn:focus-visible{outline:none;border:0}
 #searchCnt{font-size:12.5px;white-space:nowrap;color:var(--mut)}
 #btnSDone{color:var(--acc);font-weight:600;border:0;background:transparent;min-width:56px}
+
+/* ===== 도구 모음 약간 작게 (마우스/트랙패드 환경; 터치 화면은 44px 유지) ===== */
+@media (pointer:fine){
+  .ib{min-width:36px;min-height:36px;padding:0 6px}
+  #row1{padding:1px 8px;min-height:42px}
+  #row2{padding:2px 10px;min-height:42px}
+  #row3{padding:3px 10px}
+  .ic{width:18px;height:18px}
+  button.tool{min-height:36px;min-width:36px;padding:0 8px;font-size:13px}
+  .swatch{width:30px;min-width:30px;height:36px}
+  .swatch i{width:18px;height:18px}
+  .vmodes .ib{min-width:32px;min-height:32px}
+  #pageIn,#zoomSel,#penW,#eraserSel{min-height:30px;font-size:13px}
+  #pageIn{width:48px}
+  #zoomSel{width:96px}
+  .sfield{min-height:34px}.sfield #searchIn{min-height:30px;font-size:13.5px}
+  #btnSDone{min-width:48px;min-height:32px}
+  #tabbar{min-height:28px}
+  .dtab .dl,.dtab .dx,.dnew{min-height:24px}
+  .dtab .dx{min-width:24px;width:24px}
+  #rail{width:42px}#rail button{width:34px;height:34px;min-width:34px;min-height:34px}
+  #sidehead{min-height:34px}#tabs button{min-height:34px}
+  .oprow,.oprow input[type=range]{min-height:36px}
+}
