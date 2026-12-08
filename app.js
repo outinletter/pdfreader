@@ -293,7 +293,9 @@ viewer().addEventListener('scroll', () => {
   scrollRaf = requestAnimationFrame(() => {
     scrollRaf = 0; if (!S.pages.length) return;
     if (isPaged()) { hideSelBar(); return; }
-    const v = viewer(); setCur(findPageAt(S.view === 'hscroll' ? v.scrollLeft + v.clientWidth * 0.3 : v.scrollTop + v.clientHeight * 0.3) + 1); updateVisible(); showPill();
+    const v = viewer(); let n = findPageAt(S.view === 'hscroll' ? v.scrollLeft + v.clientWidth * 0.3 : v.scrollTop + v.clientHeight * 0.3) + 1;
+    if (S.view === 'grid2') { n = v.scrollTop + v.clientHeight >= v.scrollHeight - 2 ? S.pages.length : n; n -= (n - 1) % 2; }
+    setCur(n); updateVisible(); showPill();
     hideSelBar();
   });
 }, { passive: true });
@@ -1209,14 +1211,20 @@ function applyView() {
   const paged = isPaged();
   document.body.classList.toggle('paged', paged);
   if (!S.el) return;
-  S.el.classList.toggle('grid2', S.view === 'grid2'); S.el.classList.toggle('hscroll', S.view === 'hscroll'); document.body.classList.toggle('hs', S.view === 'hscroll');
+  S.el.classList.toggle('grid2', S.view === 'grid2'); S.el.classList.toggle('hscroll', S.view === 'hscroll'); document.body.classList.toggle('hs', S.view === 'hscroll'); document.body.classList.toggle('g2', S.view === 'grid2');
   S.el.classList.toggle('spread', S.view === 'spread'); S.el.classList.toggle('rtl', rtlActive());
   const grp = paged ? new Set(groupOf(S.cur)) : null;
   for (const p of S.pages) p.div.style.display = grp && !grp.has(p.num) ? 'none' : '';
 }
 function turn(dir) { // 한 화면(쪽 또는 펼침면)씩 넘김
   if (!S.doc) return;
-  if (!isPaged()) { gotoPage(S.cur + dir * (S.view === 'grid2' ? 2 : 1)); return; }
+  if (S.view === 'grid2') {
+    const row = S.cur - (S.cur - 1) % 2, to = row + dir * 2;
+    if (to < 1) { toast('첫 쪽입니다'); return; }
+    if (to > S.pages.length) { toast('마지막 쪽입니다'); return; }
+    gotoPage(to); return;
+  }
+  if (!isPaged()) { gotoPage(S.cur + dir); return; }
   const g = groupOf(S.cur);
   if (dir > 0 && g[g.length - 1] >= S.pages.length) { toast('마지막 쪽입니다'); return; }
   if (dir < 0 && g[0] <= 1) { toast('첫 쪽입니다'); return; }
@@ -1265,12 +1273,8 @@ function buildVMenu() {
   const has = !!S.doc;
   m.replaceChildren(
     head('보기 방식'),
-    it('연속 스크롤', S.view === 'scroll', () => setView('scroll')),
-    it('가로 스크롤 (옆으로 넘기기)', S.view === 'hscroll', () => setView('hscroll')),
     it('2쪽 연속 스크롤 (나란히)', S.view === 'grid2', () => setView('grid2')),
-    it('한 쪽씩 보기', S.view === 'single', () => setView('single')),
-    it('2쪽씩 보기 (1·2, 3·4 …)', S.view === 'spread' && !S.cover, () => setSpread(false)),
-    it('2쪽씩 보기 — 표지 단독 (1 / 2·3 …)', S.view === 'spread' && S.cover, () => setSpread(true)),
+    it('두 쪽 보기: 첫 쪽(표지)을 단독으로 (1 / 2·3 …)', S.cover, () => { if (!S.doc) return; S.cover = !S.cover; S.meta.cover = S.cover; saveMeta(); if (S.view === 'spread') relayoutKeep(); }, 'menuitemcheckbox'),
     head('두 쪽 보기 옵션'),
     it('오른쪽에서 왼쪽으로 (우철 제본)', S.rtl, () => { if (!has) return; S.rtl = !S.rtl; S.meta.rtl = S.rtl; saveMeta(); applyView(); }, 'menuitemcheckbox'),
     head('쪽 넘김'),
@@ -1279,14 +1283,11 @@ function buildVMenu() {
     head('필기'),
     it('Apple Pencil로만 그리기 (손가락은 스크롤)', S.penOnly, () => { S.penOnly = !S.penOnly; localStorage.penonly = S.penOnly ? '1' : '0'; document.body.classList.toggle('penonly', S.penOnly); }, 'menuitemcheckbox'),
     head('화면'),
-    act((document.body.classList.contains('sbhide') ? '사이드바(목차·북마크) 보이기' : '사이드바(목차·북마크) 숨기기') + ' (Ctrl+\\)', () => toggleSide()),
-    act((document.body.classList.contains('tools') ? '주석 도구 숨기기' : '주석 도구 보이기'), () => setTools(!document.body.classList.contains('tools'))),
     act('모든 도구 모음 숨기기 (Ctrl+.)', toggleChrome),
     act('화면 테마 바꾸기 — 현재: ' + THEME_LABEL[S.theme], () => { $('#btnNight').click(); }),
     act('시계 방향으로 회전', () => $('#btnRot').click()),
     act('전체 화면 (F)', toggleFullscreen),
     head('문서'),
-    act('주석·북마크 포함 PDF 저장', () => $('#btnSave').click()),
     act('문서 정보', showInfo),
   );
   m.hidden = false;
@@ -1296,7 +1297,6 @@ function buildVMenu() {
 /* ---------- 최소 화면: 주석 도구 줄·검색창·도구 모음 숨김 ---------- */
 function setTools(on) { document.body.classList.toggle('tools', on); $('#btnTools').setAttribute('aria-expanded', on); localStorage.tools = on ? '1' : '0'; }
 $('#btnTools').onclick = () => setTools(!document.body.classList.contains('tools'));
-$('#btnToolsHide').onclick = () => setTools(false);
 function openSearch() { document.body.classList.add('searching'); const i = $('#searchIn'); i.focus(); i.select(); }
 $('#btnSearch').onclick = () => { if (document.body.classList.contains('searching') && !$('#searchIn').value) document.body.classList.remove('searching'); else openSearch(); };
 $('#searchIn').addEventListener('keydown', e => { if (e.key === 'Escape') { if (!e.target.value) document.body.classList.remove('searching'); e.target.blur(); viewer().focus(); } });

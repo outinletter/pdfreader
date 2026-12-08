@@ -402,3 +402,7 @@ body.immersive #rail{display:none}
 
 .item .caret .ic{width:16px;height:16px;transition:transform .12s}
 .item .caret.closed .ic{transform:rotate(-90deg)}
+
+/* 2쪽 연속: 스크롤도 두 쪽(한 줄) 단위로 달라붙게 */
+body.g2 #viewer{scroll-snap-type:y proximity;scroll-padding-top:8px}
+body.g2 .doc.grid2 .page:nth-child(odd){scroll-snap-align:start}
