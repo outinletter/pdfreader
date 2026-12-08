@@ -1331,16 +1331,16 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.ser
 let pillT;
 function showPill() { const b = $('#pgPill'); if (!S.doc) return; b.textContent = S.cur + ' / ' + S.pages.length; b.classList.add('show'); clearTimeout(pillT); pillT = setTimeout(() => b.classList.remove('show'), 1400); }
 $('#pgPill').onclick = () => { const n = parseInt(prompt('이동할 쪽 번호 (1–' + S.pages.length + ')', S.cur), 10); if (n) gotoPage(n); };
-let wheelAcc = 0, wheelLock = 0;
-viewer().addEventListener('wheel', e => {
+let lastWheel = 0;
+viewer().addEventListener('wheel', e => { // 한 쪽·두 쪽 보기: 스크롤 한 번(제스처 하나)에 한 쪽(펼침면)씩 넘김
   if (!S.doc || !isPaged() || e.ctrlKey || S.tool || Math.abs(e.deltaY) < Math.abs(e.deltaX)) return;
-  const v = viewer(), up = e.deltaY < 0, atEdge = up ? v.scrollTop <= 1 : v.scrollTop + v.clientHeight >= v.scrollHeight - 2;
-  if (!atEdge) { wheelAcc = 0; return; }
+  const v = viewer(), up = e.deltaY < 0, overflow = v.scrollHeight > v.clientHeight + 4;
+  if (overflow) { const atEdge = up ? v.scrollTop <= 1 : v.scrollTop + v.clientHeight >= v.scrollHeight - 2; if (!atEdge) { lastWheel = 0; return; } } // 확대해서 쪽이 화면보다 크면 끝에서 넘김
   e.preventDefault();
-  const now = performance.now(); if (now < wheelLock) return;
-  wheelAcc += e.deltaY; if (Math.abs(wheelAcc) < 60) return;
-  wheelAcc = 0; wheelLock = now + 450; turn(up ? -1 : 1);
-  if (!up) v.scrollTop = 0; else setTimeout(() => { v.scrollTop = v.scrollHeight; }, 30);
+  const now = performance.now(), fresh = now - lastWheel > 160; lastWheel = now; // 관성 스크롤로 이어지는 이벤트는 무시
+  if (!fresh) return;
+  turn(up ? -1 : 1);
+  if (overflow) { if (!up) v.scrollTop = 0; else setTimeout(() => { v.scrollTop = v.scrollHeight; }, 30); }
 }, { passive: false });
 viewer().addEventListener('wheel', e => { if (S.view === 'hscroll' && !e.ctrlKey && !e.deltaX && e.deltaY) { viewer().scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
 let lastTap = null;
