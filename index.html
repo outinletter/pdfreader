@@ -14,44 +14,51 @@
 </head>
 <body>
 <header id="bar">
-  <div class="row">
-    <button id="btnSide" class="ib" aria-label="사이드바 열기/닫기" title="사이드바 (Ctrl+\)">☰</button>
-    <button id="btnOpen" class="tb" title="PDF 열기 (Ctrl+O)">열기</button>
-    <input id="fileIn" type="file" accept="application/pdf,.pdf" multiple hidden>
-    <span id="docTitle" class="title"></span>
-    <span class="sp"></span>
-    <button id="btnPrev" class="ib" aria-label="이전 쪽">◀</button>
-    <input id="pageIn" type="text" inputmode="numeric" aria-label="쪽 번호" value="1">
-    <span id="pageTot">/ 0</span>
-    <button id="btnNext" class="ib" aria-label="다음 쪽">▶</button>
-    <span class="sp"></span>
-    <button id="btnZoomOut" class="ib" aria-label="축소" title="축소 (Ctrl+-)">−</button>
-    <select id="zoomSel" aria-label="확대 비율"></select>
-    <button id="btnZoomIn" class="ib" aria-label="확대" title="확대 (Ctrl++)">+</button>
-    <button id="btnRot" class="ib" aria-label="회전" title="회전">⟳</button>
-    <button id="btnView" class="tb" aria-haspopup="menu" title="보기 방식·쪽 넘김 설정">보기 ▾</button>
-    <button id="btnNight" class="ib" aria-label="화면 테마 (기본/세피아/야간)" title="화면 테마">☾</button>
+  <div class="row" id="row1">
+    <div class="zl">
+      <button id="btnSide" class="ib" aria-label="사이드바 열기/닫기" title="사이드바 (Ctrl+\)"><i data-icon="panel"></i></button>
+      <button id="btnOpen" class="ib" aria-label="PDF 열기" title="PDF 열기 (Ctrl+O)"><i data-icon="plus"></i></button>
+      <input id="fileIn" class="sr-only" type="file" accept="application/pdf,.pdf" multiple tabindex="-1" aria-hidden="true">
+      <span id="docTitle" class="title"></span>
+    </div>
+    <div class="zc">
+      <button id="btnPrev" class="ib" aria-label="이전 쪽"><i data-icon="chevL"></i></button>
+      <input id="pageIn" type="text" inputmode="numeric" aria-label="쪽 번호" value="1">
+      <span id="pageTot">/ 0</span>
+      <button id="btnNext" class="ib" aria-label="다음 쪽"><i data-icon="chevR"></i></button>
+      <span class="vsep" aria-hidden="true"></span>
+      <button id="btnZoomOut" class="ib zoomb" aria-label="축소" title="축소 (Ctrl+-)"><i data-icon="minus"></i></button>
+      <select id="zoomSel" aria-label="확대 비율"></select>
+      <button id="btnZoomIn" class="ib zoomb" aria-label="확대" title="확대 (Ctrl++)"><i data-icon="plus"></i></button>
+    </div>
+    <div class="zr">
+      <input id="searchIn" type="search" placeholder="검색" aria-label="문서 내 검색">
+      <button id="btnSearch" class="ib" aria-label="검색" title="검색 (Ctrl+F)"><i data-icon="search"></i></button>
+      <button id="btnBm" class="ib" aria-label="현재 쪽 북마크" title="현재 쪽 북마크 (Ctrl+B)"><i data-icon="star"></i></button>
+      <button id="btnTools" class="ib" aria-label="주석 도구 열기/닫기" aria-expanded="false" title="주석 도구 보이기/숨기기"><i data-icon="pencil"></i></button>
+      <button id="btnView" class="ib" aria-haspopup="menu" aria-label="보기·설정 메뉴" title="보기·설정"><i data-icon="more"></i></button>
+      <button id="btnRot" hidden aria-hidden="true" tabindex="-1">⟳</button>
+      <button id="btnNight" hidden aria-hidden="true" tabindex="-1">☾</button>
+      <button id="btnSave" hidden aria-hidden="true" tabindex="-1">PDF 저장</button>
+    </div>
   </div>
   <div class="row" id="row2">
     <div class="grp" id="tools">
-      <button class="tool" data-tool="hl" title="형광펜 (H)">형광펜</button>
-      <button class="tool" data-tool="ul" title="밑줄 (U)">밑줄</button>
-      <button class="tool" data-tool="st" title="취소선 (S)">취소선</button>
-      <button class="tool" data-tool="note" title="메모 (N)">메모</button>
-      <button class="tool" data-tool="ink" title="펜 (P)">펜</button>
-      <button class="tool" data-tool="rect" title="사각형 (R)">사각형</button>
-      <button class="tool" data-tool="ellipse" title="원 (O)">원</button>
-      <button class="tool" data-tool="arrow" title="화살표 (A)">화살표</button>
-      <button class="tool" data-tool="eraser" title="지우개 (E)">지우개</button>
+      <button class="tool" data-tool="hl" title="형광펜 (H)"><i data-icon="hl"></i><span>형광펜</span></button>
+      <button class="tool" data-tool="ul" title="밑줄 (U)"><i data-icon="ul"></i><span>밑줄</span></button>
+      <button class="tool" data-tool="st" title="취소선 (S)"><i data-icon="st"></i><span>취소선</span></button>
+      <button class="tool" data-tool="note" title="메모 (N)"><i data-icon="note"></i><span>메모</span></button>
+      <button class="tool" data-tool="ink" title="펜 (P)"><i data-icon="pencil"></i><span>펜</span></button>
+      <button class="tool" data-tool="rect" title="사각형 (R)"><i data-icon="rect"></i><span>사각형</span></button>
+      <button class="tool" data-tool="ellipse" title="원 (O)"><i data-icon="ellipse"></i><span>원</span></button>
+      <button class="tool" data-tool="arrow" title="화살표 (A)"><i data-icon="arrow"></i><span>화살표</span></button>
+      <button class="tool" data-tool="eraser" title="지우개 (E)"><i data-icon="eraser"></i><span>지우개</span></button>
     </div>
     <div class="grp" id="colors" role="radiogroup" aria-label="색상"></div>
     <select id="penW" aria-label="펜 굵기">
       <option value="1">가늘게</option><option value="2" selected>보통</option><option value="4">굵게</option><option value="8">매우 굵게</option>
     </select>
-    <span class="sp"></span>
-    <button id="btnBm" class="tb" title="현재 쪽 북마크 (Ctrl+B)">☆ 북마크</button>
-    <input id="searchIn" type="search" placeholder="검색 (Ctrl+F)" aria-label="문서 내 검색">
-    <button id="btnSave" class="tb" title="주석·북마크를 포함한 PDF 저장">PDF 저장</button>
+    <button id="btnToolsHide" class="tb" aria-label="주석 도구 숨기기" title="주석 도구 숨기기">도구 숨기기 <i data-icon="chevD" style="transform:rotate(180deg)"></i></button>
   </div>
   <div id="prog" aria-hidden="true"><i></i></div>
 </header>
@@ -60,6 +67,7 @@
 
 <div id="main">
   <aside id="side">
+    <div id="sidehead"><span>목차 · 북마크</span><button id="btnSideHide" class="tb" aria-label="사이드바 숨기기" title="사이드바 숨기기 (Ctrl+\)"><i data-icon="chevL"></i> 숨기기</button></div>
     <nav id="tabs" role="tablist">
       <button role="tab" data-tab="outline">목차</button>
       <button role="tab" data-tab="bms">북마크</button>
@@ -87,16 +95,27 @@
   </div>
   <button id="zoneL" class="zone" tabindex="-1" aria-label="이전 쪽">‹</button>
   <button id="zoneR" class="zone" tabindex="-1" aria-label="다음 쪽">›</button>
+  <button id="sideHandle" aria-label="사이드바 열기" title="사이드바 열기 (Ctrl+\)"><i data-icon="chevR"></i></button>
+  <button id="chromeBtn" aria-label="도구 모음 다시 표시" title="도구 모음 표시 (Ctrl+.)"><i data-icon="chevD"></i></button>
   </div>
 </div>
 
 <div id="vmenu" role="menu" hidden></div>
-
 <div id="selbar" hidden></div>
 <div id="pop" hidden></div>
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script src="lib/pdf-lib.min.js"></script>
+<script>
+// 앱이 시작되지 않으면(예: file:// 로 열었을 때 모듈 차단) 원인을 안내
+addEventListener('load', function () { setTimeout(function () {
+  if (window.__pdfreaderStarted) return;
+  var f = location.protocol === 'file:';
+  document.body.insertAdjacentHTML('afterbegin', '<div id="fail" role="alert"><b>앱을 시작하지 못했습니다.</b><br>' + (f
+    ? '파일을 직접(file://) 열면 동작하지 않습니다. 웹 주소(https://…)로 접속하거나 로컬 서버로 실행하세요.'
+    : '새로고침(Ctrl+Shift+R)하거나 사이트 데이터를 지운 뒤 다시 시도하세요. 구형 브라우저에서는 지원되지 않을 수 있습니다.') + '</div>');
+}, 2500); });
+</script>
 <script type="module" src="app.js"></script>
 </body>
 </html>

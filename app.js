@@ -19,6 +19,21 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const debounce = (fn, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
 let toastT;
 function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2200); }
+/* ---------- 아이콘 (SVG, 외부 리소스 없음) ---------- */
+const ICONS = {
+  panel: 'M4 5h16v14H4z M9 5v14', plus: 'M12 5v14M5 12h14', minus: 'M5 12h14',
+  chevL: 'M15 6l-6 6 6 6', chevR: 'M9 6l6 6-6 6', chevD: 'M6 9l6 6 6-6',
+  star: 'M12 3.5l2.6 5.4 5.9.8-4.3 4.2 1 5.9-5.2-2.8-5.2 2.8 1-5.9L3.5 9.7l5.9-.8z',
+  search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14z M20 20l-4-4',
+  pencil: 'M4 20l1-4L16 5l3 3L8 19z M14 7l3 3',
+  more: 'M5 12h.01 M12 12h.01 M19 12h.01',
+  hl: 'M14 4l6 6-8 8H8l-4-4V10z M9 20h11', ul: 'M7 4v7a5 5 0 0 0 10 0V4 M5 21h14',
+  st: 'M4 12h16 M8 7c1-2 3-3 5-3 3 0 4 1.5 4 3 M7 17c1 2 3 3 5 3 3 0 5-1.5 5-3.5',
+  note: 'M4 5h16v11H10l-4 4v-4H4z', rect: 'M4 6h16v12H4z', ellipse: 'M3 12a9 6 0 1 0 18 0 9 6 0 1 0-18 0',
+  arrow: 'M5 19L19 5 M10 5h9v9', eraser: 'M20 20H9l-5-5 10-10 6 6-8 9 M8 11l6 6',
+};
+const iconSvg = (n, fill = false) => `<svg class="ic${fill ? ' fill' : ''}" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="${ICONS[n]}"${n === 'more' ? ' stroke-width="3.2"' : ''}/></svg>`;
+const initIcons = () => $$('i[data-icon]').forEach(i => { i.innerHTML = iconSvg(i.dataset.icon); });
 const fmtSize = n => n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
 
 /* ---------- IndexedDB (files: PDF blob, meta: 이름·주석·북마크·읽던 위치) ---------- */
@@ -47,10 +62,12 @@ const S = {
   query: '', results: [], resIdx: -1, searchTok: 0, rendered: new Set(), tab: localStorage.tab || 'bms', thumbsDone: false,
 };
 
-const saveMetaNow = async () => { if (S.meta) { try { await dbPut('meta', S.meta); } catch (e) { toast('저장 실패: 저장 공간을 확인하세요'); } } };
+let saveWarned = false;
+const saveMetaNow = async () => { if (S.meta) { try { await dbPut('meta', S.meta); } catch (e) { if (!saveWarned) { saveWarned = true; toast('이 브라우저에서는 주석·북마크를 저장할 수 없습니다 (저장 공간 확인 / 사생활 보호 모드)'); } } } };
 const saveMeta = debounce(saveMetaNow, 300);
 addEventListener('visibilitychange', () => { if (document.hidden) saveMetaNow(); });
 addEventListener('pagehide', saveMetaNow);
+addEventListener('unhandledrejection', e => { const r = e.reason; if (r?.name === 'AbortException' || r?.name === 'RenderingCancelledException') return; console.error(r); toast('오류: ' + (r?.message || r)); });
 
 /* ---------- 탭 (여러 문서 동시에 열기) ---------- */
 const DOC_KEYS = ['doc', 'id', 'meta', 'pages', 'cur', 'scale', 'fit', 'rot', 'texts', 'outline', 'query', 'results', 'resIdx', 'thumbsDone', 'rendered', 'el', 'view', 'cover', 'rtl'];
@@ -59,7 +76,7 @@ const tabs = []; let activeTab = null;
 const persistTabs = () => { localStorage.openTabs = JSON.stringify({ ids: tabs.map(t => t.id), active: activeTab?.id }); };
 function renderTabs() {
   const bar = $('#tabbar'); bar.replaceChildren();
-  bar.hidden = !tabs.length;
+  bar.hidden = tabs.length < 2; document.body.classList.toggle('multi', tabs.length > 1);
   for (const t of tabs) {
     const on = t === activeTab;
     bar.append(el('div', { class: 'dtab' + (on ? ' on' : ''), role: 'tab', 'aria-selected': on },
@@ -125,7 +142,7 @@ async function openFile(file) {
   let meta = await dbGet('meta', id);
   if (!meta) {
     meta = { id, name: file.name, size: file.size, opened: Date.now(), lastPage: 1, fit: 'width', scale: 1.2, rot: 0, annots: [], bms: [] };
-    await dbPut('files', { id, blob: file });
+    try { await dbPut('files', { id, blob: file }); } catch (e) { console.warn(e); toast('이 문서는 보관함에 저장하지 못했습니다. 이번에만 열립니다.'); }
   }
   await openDoc(id, file, meta);
 }
@@ -174,7 +191,7 @@ async function openDoc(id, blob, meta) {
   $('#viewer').scrollTop = 0;
   gotoPage(clamp(meta.lastPage || 1, 1, n), null, true);
   buildThumbs(); loadOutline(); renderBms(); renderAnnList(); renderLib(); updateBmBtn(); renderTabs(); persistTabs();
-  if (S.tab === 'outline' && !S.outline?.length) setTab('bms');
+  if (S.tab === 'outline' && !S.outline?.length) setTab('bms', false);
   $('#viewer').focus();
 }
 
@@ -312,7 +329,7 @@ $('#btnRot').onclick = () => { if (!S.doc) return; S.rot = (S.rot + 90) % 360; S
 const THEMES = ['', 'sepia', 'night'], THEME_LABEL = { '': '기본', sepia: '세피아', night: '야간' };
 function applyTheme() {
   document.body.classList.toggle('sepia', S.theme === 'sepia'); document.body.classList.toggle('night', S.theme === 'night');
-  const b = $('#btnNight'); b.textContent = { '': '☀', sepia: '☕', night: '☾' }[S.theme]; b.classList.toggle('on', !!S.theme); b.title = '화면 테마: ' + THEME_LABEL[S.theme];
+  if ($('#vmenu') && !$('#vmenu').hidden) buildVMenu();
 }
 $('#btnNight').onclick = () => { S.theme = THEMES[(THEMES.indexOf(S.theme) + 1) % THEMES.length]; localStorage.theme = S.theme; applyTheme(); toast('화면 테마: ' + THEME_LABEL[S.theme]); };
 applyTheme();
@@ -324,7 +341,7 @@ $('#pageIn').addEventListener('focus', e => e.target.select());
 
 /* ---------- annotations: draw ---------- */
 const TYPE_LABEL = { hl: '형광펜', ul: '밑줄', st: '취소선', note: '메모', ink: '펜', rect: '사각형', ellipse: '원', arrow: '화살표' };
-const SHAPES = ['rect', 'ellipse', 'arrow'], DRAW = ['ink', ...SHAPES], NOTEXT = DRAW;
+const TEXT_TOOLS = ['hl', 'ul', 'st'], SHAPES = ['rect', 'ellipse', 'arrow'], DRAW = ['ink', ...SHAPES], NOTEXT = DRAW;
 const SHAPE_TAG = { rect: 'rect', ellipse: 'ellipse', arrow: 'path' };
 function shapeAttrs(kind, A, B, sw) {
   if (kind === 'rect') return { x: Math.min(A[0], B[0]), y: Math.min(A[1], B[1]), width: Math.abs(B[0] - A[0]), height: Math.abs(B[1] - A[1]) };
@@ -382,12 +399,31 @@ function selectionInfo() {
   if (!e || !e.closest('#pages')) return null;
   return { sel, r };
 }
+// 한 줄에 속한 조각들을 하나의 반듯한 띠로 합친다(높이·위아래 맞춤, 줄 겹침 제거)
+function tidyLines(rs) {
+  const med = a => { const t = [...a].sort((x, y) => x - y); return t[t.length >> 1]; };
+  const lines = [];
+  for (const r of [...rs].sort((a, b) => (a.t + a.b) - (b.t + b.b) || a.l - b.l)) {
+    const c = (r.t + r.b) / 2, h = r.b - r.t, ln = lines.find(L => Math.abs(L.c - c) < Math.min(L.h, h) * 0.5);
+    if (ln) { ln.items.push(r); ln.c = ln.items.reduce((s, x) => s + (x.t + x.b) / 2, 0) / ln.items.length; ln.h = Math.min(ln.h, h); } else lines.push({ c, h, items: [r] });
+  }
+  const out = [];
+  for (const L of lines) {
+    const t = med(L.items.map(x => x.t)), b = med(L.items.map(x => x.b)); let cur = null;
+    for (const it of L.items.sort((x, y) => x.l - y.l)) {
+      if (cur && it.l - cur.r <= (b - t) * 1.2) cur.r = Math.max(cur.r, it.r); else { cur = { l: it.l, r: it.r, t, b }; out.push(cur); }
+    }
+  }
+  out.sort((a, b) => a.t - b.t || a.l - b.l);
+  for (let i = 1; i < out.length; i++) { const p = out[i - 1], q = out[i]; if (q.l < p.r && p.l < q.r && q.t < p.b) { const m = (q.t + p.b) / 2; p.b = m; q.t = m; } }
+  return out;
+}
 function collectSelection() {
   const info = selectionInfo(); if (!info) return null;
   const { sel, r } = info, out = [];
   for (const i of S.rendered) {
     const p = S.pages[i]; if (!p?.rendered) continue;
-    const pr = p.div.getBoundingClientRect(), rects = [];
+    const pr = p.div.getBoundingClientRect(), raw = [];
     for (const span of $$('span:not(.markedContent)', p.text)) {
       if (!sel.containsNode(span, true)) continue;
       const tn = span.firstChild; if (!tn || tn.nodeType !== 3) continue;
@@ -396,9 +432,12 @@ function collectSelection() {
       if (e <= s) continue;
       const rg = document.createRange(); rg.setStart(tn, s); rg.setEnd(tn, e);
       const b = rg.getBoundingClientRect(); if (b.width < 1 || b.height < 1) continue;
-      const [x1, y1] = p.vp.convertToPdfPoint(b.left - pr.left, b.top - pr.top), [x2, y2] = p.vp.convertToPdfPoint(b.right - pr.left, b.bottom - pr.top);
-      rects.push([Math.min(x1, x2), Math.min(y1, y2), Math.max(x1, x2), Math.max(y1, y2)]);
+      raw.push({ l: b.left - pr.left, t: b.top - pr.top, r: b.right - pr.left, b: b.bottom - pr.top });
     }
+    const rects = tidyLines(raw).map(q => {
+      const [x1, y1] = p.vp.convertToPdfPoint(q.l, q.t), [x2, y2] = p.vp.convertToPdfPoint(q.r, q.b);
+      return [Math.min(x1, x2), Math.min(y1, y2), Math.max(x1, x2), Math.max(y1, y2)];
+    });
     if (rects.length) out.push({ page: p.num, rects });
   }
   return { groups: out, text: sel.toString().replace(/\s+/g, ' ').trim() };
@@ -418,7 +457,12 @@ function hideSelBar() { $('#selbar').hidden = true; }
 const updateSelBar = debounce(() => {
   if (!S.doc) return;
   const info = selectionInfo();
-  if (!info || ['hl', 'ul', 'st'].includes(S.tool)) { hideSelBar(); return; }
+  if (info && TEXT_TOOLS.includes(S.tool)) { // 도구가 켜져 있으면 선택이 끝나는 즉시 적용 (터치는 선택 손잡이 조정을 잠시 기다림)
+    hideSelBar();
+    if (!S.ptrDown) setTimeout(() => { if (!S.ptrDown && TEXT_TOOLS.includes(S.tool) && selectionInfo()) makeTextAnns(S.tool, S.color); }, S.ptrType === 'touch' ? 450 : 0);
+    return;
+  }
+  if (!info) { hideSelBar(); return; }
   const rects = [...info.r.getClientRects()].filter(r => r.width > 1);
   if (!rects.length) { hideSelBar(); return; }
   const last = rects[rects.length - 1], bar = $('#selbar');
@@ -439,10 +483,14 @@ document.addEventListener('selectionchange', updateSelBar);
 $('#selbar').addEventListener('pointerdown', e => e.preventDefault());
 $('#selbar').addEventListener('mousedown', e => e.preventDefault());
 // 도구(형광펜/밑줄/취소선)가 켜져 있으면 선택을 끝내는 즉시 적용
-viewer().addEventListener('pointerup', () => {
-  if (!['hl', 'ul', 'st'].includes(S.tool)) return;
-  setTimeout(() => { if (selectionInfo()) makeTextAnns(S.tool, S.color); }, 30);
+viewer().addEventListener('pointerdown', e => { S.ptrDown = true; S.ptrType = e.pointerType; });
+for (const ev of ['pointerup', 'pointercancel']) addEventListener(ev, () => { S.ptrDown = false; }, true);
+viewer().addEventListener('pointerup', e => {
+  if (!TEXT_TOOLS.includes(S.tool) || e.pointerType === 'touch') return;
+  setTimeout(() => { if (TEXT_TOOLS.includes(S.tool) && selectionInfo()) makeTextAnns(S.tool, S.color); }, 30);
 });
+// 도구 모음을 눌러도 글자 선택이 풀리지 않게 (선택 후 도구·색을 고르면 바로 적용)
+$('#bar').addEventListener('mousedown', e => { if (e.target.closest('button')) e.preventDefault(); });
 
 /* ---------- annotations: popup ---------- */
 function closePop() { $('#pop').hidden = true; S.popAnn = null; }
@@ -469,13 +517,15 @@ function setTool(t) {
   document.body.className = document.body.className.replace(/\btool-\w+/g, '').trim();
   if (S.tool) document.body.classList.add('tool-' + S.tool);
   $('#penW').style.display = DRAW.includes(S.tool) ? '' : 'none';
-  if (S.tool) getSelection().removeAllRanges();
+  const textTool = TEXT_TOOLS.includes(S.tool);
+  if (textTool && selectionInfo()) { makeTextAnns(S.tool, S.color); toast(TYPE_LABEL[S.tool] + ' 적용됨'); }
+  else if (S.tool) getSelection().removeAllRanges();
   hideSelBar();
   if (S.tool) toast({ hl: '형광펜: 글자를 드래그하세요', ul: '밑줄: 글자를 드래그하세요', st: '취소선: 글자를 드래그하세요', note: '메모: 놓을 위치를 누르세요', ink: '펜: 화면에 그리세요', rect: '사각형: 끌어서 그리세요', ellipse: '원: 끌어서 그리세요', arrow: '화살표: 시작점에서 끝점까지 끄세요', eraser: '지우개: 주석을 누르세요' }[S.tool]);
 }
 $$('.tool').forEach(b => b.onclick = () => setTool(b.dataset.tool));
 $('#penW').onchange = e => S.penW = +e.target.value; $('#penW').style.display = 'none';
-$('#colors').append(...COLORS.map((c, i) => el('button', { class: 'swatch' + (i ? '' : ' on'), role: 'radio', 'aria-label': '색상 ' + (i + 1), 'aria-checked': i === 0, onclick: ev => { S.color = c; $$('#colors .swatch').forEach(s => { s.classList.remove('on'); s.setAttribute('aria-checked', false); }); ev.currentTarget.classList.add('on'); ev.currentTarget.setAttribute('aria-checked', true); } }, el('i', { style: `background:${c}` }))));
+$('#colors').append(...COLORS.map((c, i) => el('button', { class: 'swatch' + (i ? '' : ' on'), role: 'radio', 'aria-label': '색상 ' + (i + 1), 'aria-checked': i === 0, onclick: ev => { S.color = c; if (TEXT_TOOLS.includes(S.tool) && selectionInfo()) makeTextAnns(S.tool, c); $$('#colors .swatch').forEach(s => { s.classList.remove('on'); s.setAttribute('aria-checked', false); }); ev.currentTarget.classList.add('on'); ev.currentTarget.setAttribute('aria-checked', true); } }, el('i', { style: `background:${c}` }))));
 
 function pageOf(target) { const d = target.closest?.('.page'); return d ? S.pages[+d.dataset.n - 1] : null; }
 function annById(id) { return S.meta.annots.find(a => a.id === id); }
@@ -553,7 +603,7 @@ $('#pages').addEventListener('pointerup', endInk); $('#pages').addEventListener(
 function updateFlags() { const set = new Set((S.meta?.bms || []).filter(b => b.type === 'bm').map(b => b.page)); for (const p of S.pages) p.div.classList.toggle('hasbm', set.has(p.num)); }
 function updateBmBtn() {
   const has = S.meta?.bms.some(b => b.type === 'bm' && b.page === S.cur);
-  const b = $('#btnBm'); b.textContent = (has ? '★' : '☆') + ' 북마크'; b.classList.toggle('on', !!has); b.setAttribute('aria-pressed', !!has);
+  const b = $('#btnBm'); b.innerHTML = iconSvg('star', !!has); b.classList.toggle('on', !!has); b.setAttribute('aria-pressed', !!has);
 }
 function toggleBm() {
   if (!S.doc) return;
@@ -583,14 +633,14 @@ function currentOutlineTitle() {
 }
 
 /* ---------- sidebar: tabs & resizing ---------- */
-function setTab(t) {
+function setTab(t, open = true) {
   S.tab = t; localStorage.tab = t;
   $$('#tabs button').forEach(b => { const on = b.dataset.tab === t; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
   $$('.panel').forEach(p => p.classList.toggle('on', p.id === 'p-' + t));
-  if (document.body.classList.contains('sbhide')) toggleSide(true);
+  if (open && document.body.classList.contains('sbhide')) toggleSide(true);
   if (t === 'lib') renderLib();
   if (t === 'thumbs') $(`.thumb[data-n="${S.cur}"]`)?.scrollIntoView({ block: 'center' });
-  if (t === 'search') $('#searchIn').focus();
+  if (t === 'search' && open) openSearch();
 }
 $$('#tabs button').forEach(b => b.onclick = () => setTab(b.dataset.tab));
 function toggleSide(force) {
@@ -599,8 +649,12 @@ function toggleSide(force) {
   if (S.doc && S.fit) setTimeout(() => setScale(S.scale, S.fit), 0);
 }
 $('#btnSide').onclick = () => toggleSide();
-if (localStorage.sbhide === '1' || (innerWidth <= 760 && localStorage.sbhide == null)) document.body.classList.add('sbhide');
-const SB_DEF = 280;
+$('#btnSideHide').onclick = () => toggleSide(false);
+$('#sideHandle').onclick = () => toggleSide(true);
+// 좁은 화면에서 사이드바가 문서 위에 떠 있을 때 문서를 누르면 닫기
+viewer().addEventListener('pointerdown', () => { if (innerWidth <= 760 && !document.body.classList.contains('sbhide')) toggleSide(false); });
+if (localStorage.sbhide !== '0') document.body.classList.add('sbhide'); // 기본: 사이드바 숨김(문서 최대화)
+const SB_DEF = 300;
 function setSbw(w, persist = true) {
   w = clamp(Math.round(w), 180, Math.max(220, Math.min(innerWidth * 0.7, 700)));
   document.documentElement.style.setProperty('--sbw', w + 'px'); if (persist) localStorage.sbw = w; return w;
@@ -637,7 +691,7 @@ async function loadOutline() {
   try { S.outline = await doc.getOutline(); } catch { S.outline = null; }
   if (doc !== S.doc) return;
   renderOutline();
-  if (S.outline?.length && S.tab === 'bms' && !S.meta.bms.length && !localStorage.tab) setTab('outline');
+  if (S.outline?.length && S.tab === 'bms' && !S.meta.bms.length && !localStorage.tab) setTab('outline', false);
   for (const o of flatOutline()) { if (doc !== S.doc) return; const d = await destInfo(o.dest); if (d) { o._idx = d.idx; o._y = d.y; } }
   updateOutlineActive();
 }
@@ -853,6 +907,25 @@ async function exportPdf() {
     const { PDFDocument, PDFName, PDFHexString, PDFNumber, PDFDict } = PDFLib;
     const pdf = await PDFDocument.load(bytes, { ignoreEncryption: true, updateMetadata: false }), ctx = pdf.context, pages = pdf.getPages();
     const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
+    // 다른 뷰어(미리보기·PDF Expert 등)에서도 그대로 보이도록 주석마다 모양(Appearance Stream)을 함께 기록
+    const f2 = n => (+n).toFixed(2);
+    const makeAp = (an, rect) => {
+      const [r, g, b] = rgb(an.color).map(f2); let c = '', gs = null;
+      if (an.type === 'hl') { c = `/GS gs ${r} ${g} ${b} rg\n` + an.rects.map(([x1, y1, x2, y2]) => `${f2(x1)} ${f2(y1)} ${f2(x2 - x1)} ${f2(y2 - y1)} re f`).join('\n'); gs = { Type: 'ExtGState', CA: 0.45, ca: 0.45, BM: 'Multiply' }; }
+      else if (an.type === 'ul' || an.type === 'st') c = `${r} ${g} ${b} RG 1.2 w\n` + an.rects.map(([x1, y1, x2, y2]) => { const y = an.type === 'ul' ? y1 + (y2 - y1) * 0.12 : (y1 + y2) / 2; return `${f2(x1)} ${f2(y)} m ${f2(x2)} ${f2(y)} l S`; }).join('\n');
+      else if (an.type === 'ink') c = `${r} ${g} ${b} RG ${an.width} w 1 J 1 j\n` + an.pts.map((q, i) => `${f2(q[0])} ${f2(q[1])} ${i ? 'l' : 'm'}`).join(' ') + ' S';
+      else if (an.type === 'rect') { const [x1, y1] = an.p1, [x2, y2] = an.p2; c = `${r} ${g} ${b} RG ${an.width} w\n${f2(Math.min(x1, x2))} ${f2(Math.min(y1, y2))} ${f2(Math.abs(x2 - x1))} ${f2(Math.abs(y2 - y1))} re S`; }
+      else if (an.type === 'ellipse') {
+        const [x1, y1] = an.p1, [x2, y2] = an.p2, cx = (x1 + x2) / 2, cy = (y1 + y2) / 2, rx = Math.abs(x2 - x1) / 2, ry = Math.abs(y2 - y1) / 2, k = 0.5523;
+        const P = (...v) => v.map(f2).join(' ');
+        c = `${r} ${g} ${b} RG ${an.width} w\n${P(cx + rx, cy)} m ${P(cx + rx, cy + k * ry, cx + k * rx, cy + ry, cx, cy + ry)} c ${P(cx - k * rx, cy + ry, cx - rx, cy + k * ry, cx - rx, cy)} c ${P(cx - rx, cy - k * ry, cx - k * rx, cy - ry, cx, cy - ry)} c ${P(cx + k * rx, cy - ry, cx + rx, cy - k * ry, cx + rx, cy)} c S`;
+      } else if (an.type === 'arrow') {
+        const [x1, y1] = an.p1, [x2, y2] = an.p2, ang = Math.atan2(y2 - y1, x2 - x1), hl = Math.max(8, an.width * 4.5), h = t => [x2 - hl * Math.cos(ang + t), y2 - hl * Math.sin(ang + t)];
+        const a1 = h(0.45), a2 = h(-0.45);
+        c = `${r} ${g} ${b} RG ${an.width} w 1 J 1 j\n${f2(x1)} ${f2(y1)} m ${f2(x2)} ${f2(y2)} l S\n${f2(a1[0])} ${f2(a1[1])} m ${f2(x2)} ${f2(y2)} l ${f2(a2[0])} ${f2(a2[1])} l S`;
+      } else return null;
+      return ctx.register(ctx.stream(c, { Type: 'XObject', Subtype: 'Form', BBox: rect, Resources: gs ? { ExtGState: { GS: gs } } : {} }));
+    };
     for (const a of S.meta.annots) {
       const pg = pages[a.page - 1]; if (!pg) continue;
       const d = { Type: 'Annot', F: 4, C: rgb(a.color), T: PDFHexString.fromText('PDF 리더') };
@@ -871,6 +944,7 @@ async function exportPdf() {
         d.Rect = [Math.min(x1, x2) - w, Math.min(y1, y2) - w, Math.max(x1, x2) + w, Math.max(y1, y2) + w];
         if (a.type === 'arrow') { d.Subtype = 'Line'; d.L = [x1, y1, x2, y2]; d.LE = ['None', 'OpenArrow']; } else d.Subtype = a.type === 'rect' ? 'Square' : 'Circle';
       } else { d.Subtype = 'Text'; d.Name = 'Note'; d.Rect = [a.pt[0], a.pt[1] - 20, a.pt[0] + 20, a.pt[1]]; if (!a.text) d.Contents = PDFHexString.fromText('메모'); }
+      const ap = makeAp(a, d.Rect); if (ap) d.AP = { N: ap };
       pg.node.addAnnot(ctx.register(ctx.obj(d)));
     }
     // 북마크 → 문서 개요(Outlines)
@@ -911,7 +985,7 @@ $('#btnSave').onclick = exportPdf;
 
 /* ---------- open: buttons, drag & drop, keyboard ---------- */
 $('#btnOpen').onclick = $('#btnOpen2').onclick = () => $('#fileIn').click();
-const openMany = async files => { for (const f of files) await openFile(f); };
+const openMany = async files => { for (const f of files) { try { await openFile(f); } catch (e) { console.error(e); toast('열 수 없습니다: ' + (e?.message || e)); } } };
 $('#fileIn').onchange = e => { const fs = [...e.target.files]; e.target.value = ''; openMany(fs); };
 addEventListener('dragover', e => { if (e.dataTransfer?.types?.includes('Files')) { e.preventDefault(); document.body.classList.add('dragover'); } });
 addEventListener('dragleave', e => { if (!e.relatedTarget) document.body.classList.remove('dragover'); });
@@ -919,7 +993,8 @@ addEventListener('drop', e => { document.body.classList.remove('dragover'); cons
 document.addEventListener('keydown', e => {
   const inField = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName), mod = e.ctrlKey || e.metaKey;
   if (mod && e.key.toLowerCase() === 'o') { e.preventDefault(); $('#fileIn').click(); return; }
-  if (mod && e.key.toLowerCase() === 'f') { e.preventDefault(); $('#searchIn').focus(); $('#searchIn').select(); return; }
+  if (mod && e.key.toLowerCase() === 'f') { e.preventDefault(); openSearch(); return; }
+  if (mod && e.key === '.') { e.preventDefault(); toggleChrome(); return; }
   if (mod && e.key.toLowerCase() === 'b') { e.preventDefault(); toggleBm(); return; }
   if (mod && e.key === '\\') { e.preventDefault(); toggleSide(); return; }
   if (mod && (e.key === '=' || e.key === '+')) { e.preventDefault(); zoomStep(1); return; }
@@ -1014,14 +1089,32 @@ function buildVMenu() {
     head('쪽 넘김'),
     it('왼쪽·오른쪽 모서리를 눌러 넘기기', S.edge, () => { S.edge = !S.edge; localStorage.edge = S.edge ? '1' : '0'; applyEdge(); }, 'menuitemcheckbox'),
     el('div', { class: 'vh', text: '키보드: ← → 쪽 넘김 · 터치: 좌우로 쓸기 (한 쪽씩·두 쪽 보기)' }),
-    head('기타'),
+    head('화면'),
+    act((document.body.classList.contains('sbhide') ? '사이드바(목차·북마크) 보이기' : '사이드바(목차·북마크) 숨기기') + ' (Ctrl+\\)', () => toggleSide()),
+    act((document.body.classList.contains('tools') ? '주석 도구 숨기기' : '주석 도구 보이기'), () => setTools(!document.body.classList.contains('tools'))),
+    act('모든 도구 모음 숨기기 (Ctrl+.)', toggleChrome),
+    act('화면 테마 바꾸기 — 현재: ' + THEME_LABEL[S.theme], () => { $('#btnNight').click(); }),
+    act('시계 방향으로 회전', () => $('#btnRot').click()),
     act('전체 화면 (F)', toggleFullscreen),
+    head('문서'),
+    act('주석·북마크 포함 PDF 저장', () => $('#btnSave').click()),
     act('문서 정보', showInfo),
   );
   m.hidden = false;
   const r = $('#btnView').getBoundingClientRect();
   m.style.left = clamp(r.left, 6, innerWidth - m.offsetWidth - 6) + 'px'; m.style.top = Math.min(r.bottom + 4, innerHeight - m.offsetHeight - 6) + 'px';
 }
+/* ---------- 최소 화면: 주석 도구 줄·검색창·도구 모음 숨김 ---------- */
+function setTools(on) { document.body.classList.toggle('tools', on); $('#btnTools').setAttribute('aria-expanded', on); localStorage.tools = on ? '1' : '0'; }
+$('#btnTools').onclick = () => setTools(!document.body.classList.contains('tools'));
+$('#btnToolsHide').onclick = () => setTools(false);
+function openSearch() { document.body.classList.add('searching'); const i = $('#searchIn'); i.focus(); i.select(); }
+$('#btnSearch').onclick = () => { if (document.body.classList.contains('searching') && !$('#searchIn').value) document.body.classList.remove('searching'); else openSearch(); };
+$('#searchIn').addEventListener('keydown', e => { if (e.key === 'Escape') { if (!e.target.value) document.body.classList.remove('searching'); e.target.blur(); viewer().focus(); } });
+function toggleChrome() { document.body.classList.toggle('immersive'); if (document.body.classList.contains('immersive')) toast('도구 모음 숨김 — 우상단 ⌄ 또는 Ctrl+. 로 복원'); }
+$('#chromeBtn').onclick = toggleChrome;
+if (localStorage.tools === '1') setTools(true);
+new ResizeObserver(debounce(() => { if (S.doc && S.fit) setScale(S.scale, S.fit); }, 120)).observe(viewer());
 $('#btnView').onclick = () => { if ($('#vmenu').hidden) buildVMenu(); else $('#vmenu').hidden = true; };
 document.addEventListener('pointerdown', e => { if (!$('#vmenu').hidden && !e.target.closest('#vmenu,#btnView')) $('#vmenu').hidden = true; });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') $('#vmenu').hidden = true; });
@@ -1035,7 +1128,7 @@ async function showInfo() {
 }
 
 /* ---------- init ---------- */
-setTab(S.tab); renderBms(); renderAnnList(); renderOutline(); updateZoomUi(); renderTabs();
+initIcons(); setTab(S.tab, false); renderBms(); renderAnnList(); renderOutline(); updateZoomUi(); renderTabs();
 (async () => { // 지난번에 열어 둔 탭 복원 (보관함에서 읽으므로 오프라인에서도 동작)
   try {
     const st = JSON.parse(localStorage.openTabs || 'null'); if (!st?.ids?.length) return;
@@ -1044,3 +1137,4 @@ setTab(S.tab); renderBms(); renderAnnList(); renderOutline(); updateZoomUi(); re
   } catch { }
 })();
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => { });
+window.__pdfreaderStarted = true;
