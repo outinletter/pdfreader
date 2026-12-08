@@ -834,15 +834,6 @@ async function autoBookmarks() {
     toast(!list.length ? '찾은 섹션이 없습니다 (CFP PLAN, WEATHER BRIEFING, NOTAM 1~3 …)' : added ? `북마크 ${added}개 생성` : '이미 모두 북마크되어 있습니다');
   } finally { autoBmBusy = false; }
 }
-function addFolder() { const f = { id: uid(), type: 'folder', title: '새 폴더', parent: null, open: true }; S.meta.bms.push(f); bmsChanged(); setTab('bms'); startRename(f.id); }
-function removeBm(id, silent = false) {
-  const bms = S.meta.bms, it = bms.find(b => b.id === id); if (!it) return;
-  const kids = bms.filter(b => b.parent === id);
-  if (it.type === 'folder' && kids.length && !silent && !confirm(`폴더와 안의 북마크 ${kids.length}개를 삭제할까요?`)) return;
-  const del = new Set([id]); let ch = true;
-  while (ch) { ch = false; for (const b of bms) if (b.parent && del.has(b.parent) && !del.has(b.id)) { del.add(b.id); ch = true; } }
-  S.meta.bms = bms.filter(b => !del.has(b.id)); bmsChanged();
-}
 function bmsChanged() { saveMeta(); renderBms(); updateFlags(); updateBmBtn(); }
 $('#btnBm').onclick = toggleBm;
 function currentOutlineTitle() {
@@ -923,15 +914,15 @@ function renderOutline() {
     for (const o of list) {
       const li = el('li'), has = o.items?.length;
       const row = el('div', { class: 'item' });
-      const caret = el('button', { class: 'caret', 'aria-label': '펼치기/접기', 'aria-expanded': 'false', text: has ? '▸' : '' });
-      const lbl = el('button', { class: 'lbl', onclick: async () => { const d = o._idx != null ? { idx: o._idx, y: o._y } : await destInfo(o.dest); if (d) gotoPage(d.idx + 1, d.y); else if (o.url) toast('외부 링크는 열지 않습니다'); } }, el('b', { text: o.title || '(제목 없음)' }));
-      o._row = row; row.append(caret, lbl); li.append(row);
-      if (has) { const sub = build(o.items); sub.hidden = true; li.append(sub); caret.onclick = () => { sub.hidden = !sub.hidden; caret.textContent = sub.hidden ? '▸' : '▾'; caret.setAttribute('aria-expanded', !sub.hidden); }; }
+      const caret = el('button', { class: 'caret closed', 'aria-label': '펼치기/접기', 'aria-expanded': 'false' }); if (has) caret.innerHTML = iconSvg('chevD'); else caret.hidden = true;
+      const lbl = el('button', { class: 'lbl', onclick: async () => { if (has) caret.click(); const d = o._idx != null ? { idx: o._idx, y: o._y } : await destInfo(o.dest); if (d) gotoPage(d.idx + 1, d.y); else if (o.url) toast('외부 링크는 열지 않습니다'); } }, el('b', { text: o.title || '(제목 없음)' }));
+      o._row = row; row.append(lbl, caret); li.append(row);
+      if (has) { const sub = build(o.items); sub.hidden = true; li.append(sub); caret.onclick = e => { e?.stopPropagation(); sub.hidden = !sub.hidden; caret.classList.toggle('closed', sub.hidden); caret.setAttribute('aria-expanded', !sub.hidden); }; }
       ul.append(li);
     }
     return ul;
   };
-  const bar = el('div', { class: 'bar2' }, el('button', { text: '모두 펼치기', onclick: () => $$('#p-outline ul[hidden]').forEach(u => { u.hidden = false; $$('.caret', u.parentElement).forEach(c => { if (c.textContent) { c.textContent = '▾'; c.setAttribute('aria-expanded', true); } }); }) }), el('button', { text: '모두 접기', onclick: () => { $$('#p-outline li ul').forEach(u => u.hidden = true); $$('#p-outline .caret').forEach(c => { if (c.textContent) c.textContent = '▸'; }); } }));
+  const bar = el('div', { class: 'bar2' }, el('button', { text: '모두 펼치기', onclick: () => $$('#p-outline ul[hidden]').forEach(u => { u.hidden = false; $$('.caret', u.parentElement).forEach(c => { c.classList.remove('closed'); c.setAttribute('aria-expanded', true); }); }) }), el('button', { text: '모두 접기', onclick: () => { $$('#p-outline li ul').forEach(u => u.hidden = true); $$('#p-outline .caret').forEach(c => { c.classList.add('closed'); c.setAttribute('aria-expanded', false); }); } }));
   root.append(bar, el('div', { class: 'tree' }, build(S.outline)));
 }
 function updateOutlineActive() {
@@ -944,7 +935,7 @@ function updateOutlineActive() {
 function renderBms() {
   const root = $('#p-bms'); root.replaceChildren();
   if (!S.doc) { root.append(el('div', { class: 'hint', text: '문서를 열면 북마크를 만들 수 있습니다.' })); return; }
-  root.append(el('div', { class: 'bar2 bmbar' }, el('button', { text: '＋ 현재 쪽 북마크', onclick: () => { const ex = S.meta.bms.find(b => b.type === 'bm' && b.page === S.cur); if (ex) { toast('이미 북마크된 쪽입니다'); startRename(ex.id); } else addBm(); } }), el('button', { text: '＋ 폴더', onclick: addFolder })));
+  root.append(el('div', { class: 'bar2 bmbar' }, el('button', { text: '＋ 현재 쪽 북마크', onclick: () => { const ex = S.meta.bms.find(b => b.type === 'bm' && b.page === S.cur); if (ex) { toast('이미 북마크된 쪽입니다'); startRename(ex.id); } else addBm(); } })));
   const bms = S.meta.bms;
   if (!bms.length) root.append(el('div', { class: 'hint', text: '북마크가 없습니다. 상단 ☆ 버튼(Ctrl+B)으로 현재 쪽을 북마크하세요. 항목을 끌어서 순서를 바꾸거나 폴더에 넣을 수 있습니다.' }));
   const build = pid => {
@@ -953,7 +944,7 @@ function renderBms() {
       const li = el('li'), row = el('div', { class: 'item' + (b.type === 'folder' ? ' isfolder' : ''), draggable: 'true', 'data-id': b.id });
       if (b.type === 'bm' && b.page === S.cur) row.classList.add('act');
       const kids = bms.filter(x => x.parent === b.id).length;
-      const lbl = el('button', { class: 'lbl', onclick: () => { if (b.type === 'folder') { b.open = !b.open; bmsChanged(); } else gotoPage(b.page); }, ondblclick: () => startRename(b.id) },
+      const lbl = el('button', { class: 'lbl', onclick: () => { if (b.type === 'folder') { b.open = !b.open; bmsChanged(); } else { gotoPage(b.page); if (kids) { b.open = !b.open; bmsChanged(); } } }, ondblclick: () => startRename(b.id) },
         el('b', { text: b.title || '(이름 없음)' }));
       row.append(lbl);
       if (kids || b.type === 'folder') {

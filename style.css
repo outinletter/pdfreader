@@ -499,3 +499,16 @@ body.tools #row2{justify-content:center;gap:10px}
 #p-bms .tree ul ul .item .lbl b{font-size:13px;font-weight:400}
 #p-bms .item .acts,#p-bms .item .lbl small,#p-bms .item .dot{display:none!important}
 #p-bms .item.isfolder .lbl b::before{display:none}
+
+/* ===== 목차(PDF 내장 북마크): 북마크와 같은 모양, 오른쪽 큰 화살표 ===== */
+#p-outline ul{margin:0;padding:0;list-style:none}
+#p-outline ul ul{margin:0 0 4px 14px;border-left:1px solid var(--line)}
+#p-outline .item{display:flex;align-items:center;gap:6px;min-height:44px;padding:0 6px 0 12px;border-radius:8px}
+#p-outline ul ul .item{min-height:38px;padding-left:18px}
+#p-outline .item .lbl{flex:1 1 auto;min-width:0;padding:6px 0;text-align:left;background:none;border:0;display:block}
+#p-outline .item .lbl b{display:block;white-space:normal;font-weight:500;font-size:14px;line-height:1.25;text-transform:uppercase}
+#p-outline ul ul .item .lbl b{font-size:13px;font-weight:400}
+#p-outline .item .caret{order:2;flex:none;width:32px;height:32px;min-width:0;display:grid;place-items:center;border:0;background:none;border-radius:8px}
+#p-outline .item .caret[hidden]{display:none}
+#p-outline .item .caret .ic{width:18px;height:18px;transition:transform .12s}
+#p-outline .item .caret.closed .ic{transform:rotate(-90deg)}
