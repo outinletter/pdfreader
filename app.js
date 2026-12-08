@@ -30,7 +30,7 @@ const ICONS = {
   hl: 'M14 4l6 6-8 8H8l-4-4V10z M9 20h11', ul: 'M7 4v7a5 5 0 0 0 10 0V4 M5 21h14',
   st: 'M4 12h16 M8 7c1-2 3-3 5-3 3 0 4 1.5 4 3 M7 17c1 2 3 3 5 3 3 0 5-1.5 5-3.5',
   note: 'M4 5h16v11H10l-4 4v-4H4z', rect: 'M4 6h16v12H4z', ellipse: 'M3 12a9 6 0 1 0 18 0 9 6 0 1 0-18 0',
-  arrow: 'M5 19L19 5 M10 5h9v9', line: 'M5 19L19 5', thumbs: 'M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z', bookmark: 'M6 3h12v18l-6-4-6 4z', outline: 'M4 6h16 M4 12h10 M4 18h13', library: 'M4 4h4v16H4z M10 4h4v16h-4z M16 5l4 1-3.5 14-4-1z', folder: 'M3 6h6l2 2h10v11H3z', save: 'M12 4v11 M7 11l5 5 5-5 M5 20h14', vScroll: 'M4 3h7l3 3v15H4z M11 3v3h3 M19 8v8 M17 10l2-2 2 2 M17 14l2 2 2-2', vH: 'M5 3h7l3 3v10H5z M12 3v3h3 M3 20h18 M6 18l-3 2 3 2 M18 18l3 2-3 2', vOne: 'M6 3h8l4 4v14H6z M14 3v4h4', vTwo: 'M2.5 5h8l2 2v12h-10z M10.5 5v2h2 M13.5 7l2-2h6v14h-8z', undo: 'M9 14L4 9l5-5 M4 9h10a6 6 0 0 1 0 12h-3', redo: 'M15 14l5-5-5-5 M20 9H10a6 6 0 0 0 0 12h3', eraser: 'M20 20H9l-5-5 10-10 6 6-8 9 M8 11l6 6',
+  arrow: 'M5 19L19 5 M10 5h9v9', line: 'M5 19L19 5', thumbs: 'M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z', bookmark: 'M6 3h12v18l-6-4-6 4z', outline: 'M4 6h16 M4 12h10 M4 18h13', library: 'M4 4h4v16H4z M10 4h4v16h-4z M16 5l4 1-3.5 14-4-1z', folder: 'M3 6h6l2 2h10v11H3z', save: 'M12 4v11 M7 11l5 5 5-5 M5 20h14', vScroll: 'M3.5 3h7l4 4v14h-11z M10.5 3v4h4 M19.5 8v8 M17.5 10l2-2 2 2 M17.5 14l2 2 2-2', vH: 'M6.5 3h7l4 4v10h-11z M13.5 3v4h4 M3 20h18 M5.5 18l-2.5 2 2.5 2 M18.5 18l2.5 2-2.5 2', vOne: 'M6.5 3h7l4 4v14h-11z M13.5 3v4h4', vTwo: 'M2 3h6.5l3 3v15H2z M8.5 3v3h3 M12.5 3h6.5l3 3v15h-9.5z M19 3v3h3', undo: 'M9 14L4 9l5-5 M4 9h10a6 6 0 0 1 0 12h-3', redo: 'M15 14l5-5-5-5 M20 9H10a6 6 0 0 0 0 12h3', eraser: 'M20 20H9l-5-5 10-10 6 6-8 9 M8 11l6 6',
 };
 const iconSvg = (n, fill = false) => `<svg class="ic${fill ? ' fill' : ''}" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="${ICONS[n]}"${n === 'more' ? ' stroke-width="3.2"' : ''}/></svg>`;
 const initIcons = () => $$('i[data-icon]').forEach(i => { i.innerHTML = iconSvg(i.dataset.icon); });
@@ -1331,6 +1331,17 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.ser
 let pillT;
 function showPill() { const b = $('#pgPill'); if (!S.doc) return; b.textContent = S.cur + ' / ' + S.pages.length; b.classList.add('show'); clearTimeout(pillT); pillT = setTimeout(() => b.classList.remove('show'), 1400); }
 $('#pgPill').onclick = () => { const n = parseInt(prompt('이동할 쪽 번호 (1–' + S.pages.length + ')', S.cur), 10); if (n) gotoPage(n); };
+let wheelAcc = 0, wheelLock = 0;
+viewer().addEventListener('wheel', e => {
+  if (!S.doc || !isPaged() || e.ctrlKey || S.tool || Math.abs(e.deltaY) < Math.abs(e.deltaX)) return;
+  const v = viewer(), up = e.deltaY < 0, atEdge = up ? v.scrollTop <= 1 : v.scrollTop + v.clientHeight >= v.scrollHeight - 2;
+  if (!atEdge) { wheelAcc = 0; return; }
+  e.preventDefault();
+  const now = performance.now(); if (now < wheelLock) return;
+  wheelAcc += e.deltaY; if (Math.abs(wheelAcc) < 60) return;
+  wheelAcc = 0; wheelLock = now + 450; turn(up ? -1 : 1);
+  if (!up) v.scrollTop = 0; else setTimeout(() => { v.scrollTop = v.scrollHeight; }, 30);
+}, { passive: false });
 viewer().addEventListener('wheel', e => { if (S.view === 'hscroll' && !e.ctrlKey && !e.deltaX && e.deltaY) { viewer().scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
 let lastTap = null;
 $('#pages').addEventListener('pointerup', e => {
