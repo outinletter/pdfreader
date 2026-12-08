@@ -30,7 +30,7 @@ const ICONS = {
   hl: 'M14 4l6 6-8 8H8l-4-4V10z M9 20h11', ul: 'M7 4v7a5 5 0 0 0 10 0V4 M5 21h14',
   st: 'M4 12h16 M8 7c1-2 3-3 5-3 3 0 4 1.5 4 3 M7 17c1 2 3 3 5 3 3 0 5-1.5 5-3.5',
   note: 'M4 5h16v11H10l-4 4v-4H4z', rect: 'M4 6h16v12H4z', ellipse: 'M3 12a9 6 0 1 0 18 0 9 6 0 1 0-18 0',
-  arrow: 'M5 19L19 5 M10 5h9v9', line: 'M5 19L19 5', thumbs: 'M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z', bookmark: 'M6 3h12v18l-6-4-6 4z', outline: 'M4 6h16 M4 12h10 M4 18h13', library: 'M4 4h4v16H4z M10 4h4v16h-4z M16 5l4 1-3.5 14-4-1z', folder: 'M3 6h6l2 2h10v11H3z', save: 'M12 4v11 M7 11l5 5 5-5 M5 20h14', vScroll: 'M3.5 3h7l4 4v14h-11z M10.5 3v4h4 M19.5 8v8 M17.5 10l2-2 2 2 M17.5 14l2 2 2-2', vH: 'M6.5 3h7l4 4v10h-11z M13.5 3v4h4 M3 20h18 M5.5 18l-2.5 2 2.5 2 M18.5 18l2.5 2-2.5 2', vOne: 'M6.5 3h7l4 4v14h-11z M13.5 3v4h4', vTwo: 'M2 3h6.5l3 3v15H2z M8.5 3v3h3 M12.5 3h6.5l3 3v15h-9.5z M19 3v3h3', undo: 'M9 14L4 9l5-5 M4 9h10a6 6 0 0 1 0 12h-3', redo: 'M15 14l5-5-5-5 M20 9H10a6 6 0 0 0 0 12h3', eraser: 'M20 20H9l-5-5 10-10 6 6-8 9 M8 11l6 6',
+  arrow: 'M5 19L19 5 M10 5h9v9', line: 'M5 19L19 5', thumbs: 'M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z', bookmark: 'M6 3h12v18l-6-4-6 4z', autobm: 'M5 3h10v18l-5-4-5 4z M18 6v6 M15 9h6', outline: 'M4 6h16 M4 12h10 M4 18h13', library: 'M4 4h4v16H4z M10 4h4v16h-4z M16 5l4 1-3.5 14-4-1z', folder: 'M3 6h6l2 2h10v11H3z', save: 'M12 4v11 M7 11l5 5 5-5 M5 20h14', vScroll: 'M3.5 3h7l4 4v14h-11z M10.5 3v4h4 M19.5 8v8 M17.5 10l2-2 2 2 M17.5 14l2 2 2-2', vH: 'M6.5 3h7l4 4v10h-11z M13.5 3v4h4 M3 20h18 M5.5 18l-2.5 2 2.5 2 M18.5 18l2.5 2-2.5 2', vOne: 'M6.5 3h7l4 4v14h-11z M13.5 3v4h4', vTwo: 'M2 3h6.5l3 3v15H2z M8.5 3v3h3 M12.5 3h6.5l3 3v15h-9.5z M19 3v3h3', undo: 'M9 14L4 9l5-5 M4 9h10a6 6 0 0 1 0 12h-3', redo: 'M15 14l5-5-5-5 M20 9H10a6 6 0 0 0 0 12h3', eraser: 'M20 20H9l-5-5 10-10 6 6-8 9 M8 11l6 6',
 };
 const iconSvg = (n, fill = false) => `<svg class="ic${fill ? ' fill' : ''}" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="${ICONS[n]}"${n === 'more' ? ' stroke-width="3.2"' : ''}/></svg>`;
 const initIcons = () => $$('i[data-icon]').forEach(i => { i.innerHTML = iconSvg(i.dataset.icon); });
@@ -944,7 +944,7 @@ function updateOutlineActive() {
 function renderBms() {
   const root = $('#p-bms'); root.replaceChildren();
   if (!S.doc) { root.append(el('div', { class: 'hint', text: '문서를 열면 북마크를 만들 수 있습니다.' })); return; }
-  root.append(el('div', { class: 'bar2' }, el('button', { text: '＋ 현재 쪽 북마크', onclick: () => { const ex = S.meta.bms.find(b => b.type === 'bm' && b.page === S.cur); if (ex) { toast('이미 북마크된 쪽입니다'); startRename(ex.id); } else addBm(); } }), el('button', { text: '＋ 폴더', onclick: addFolder }), el('button', { text: '자동 생성', title: '비행 패키지 섹션(CFP PLAN, WEATHER BRIEFING, NOTAM 1~3 …)을 찾아 북마크 만들기', onclick: autoBookmarks })));
+  root.append(el('div', { class: 'bar2 bmbar' }, el('button', { text: '＋ 현재 쪽 북마크', onclick: () => { const ex = S.meta.bms.find(b => b.type === 'bm' && b.page === S.cur); if (ex) { toast('이미 북마크된 쪽입니다'); startRename(ex.id); } else addBm(); } }), el('button', { text: '＋ 폴더', onclick: addFolder })));
   const bms = S.meta.bms;
   if (!bms.length) root.append(el('div', { class: 'hint', text: '북마크가 없습니다. 상단 ☆ 버튼(Ctrl+B)으로 현재 쪽을 북마크하세요. 항목을 끌어서 순서를 바꾸거나 폴더에 넣을 수 있습니다.' }));
   const build = pid => {
@@ -1334,7 +1334,6 @@ function buildVMenu() {
     act('시계 방향으로 회전', () => $('#btnRot').click()),
     act('전체 화면 (F)', toggleFullscreen),
     head('문서'),
-    act('자동 북마크 만들기 (비행 패키지 섹션)', autoBookmarks),
     act('문서 정보', showInfo),
   );
   m.hidden = false;
@@ -1348,6 +1347,7 @@ function openSearch() { document.body.classList.add('searching'); const i = $('#
 function closeSearch() { document.body.classList.remove('searching'); const i = $('#searchIn'); i.value = ''; i.blur(); if (S.doc && (S.query || S.results.length)) runSearch(''); setCnt(''); viewer().focus(); }
 $('#btnSDone').onclick = closeSearch;
 $('#btnSPrev').onclick = () => goResult(S.resIdx - 1); $('#btnSNext').onclick = () => goResult(S.resIdx + 1);
+$('#btnAutoBm').onclick = autoBookmarks;
 $('#btnSearch').onclick = () => { if (document.body.classList.contains('searching')) closeSearch(); else openSearch(); };
 $('#searchIn').addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); closeSearch(); } });
 function toggleChrome() { document.body.classList.toggle('immersive'); if (document.body.classList.contains('immersive')) toast('도구 모음 숨김 — 우상단 ⌄ 또는 Ctrl+. 로 복원'); }
