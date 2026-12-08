@@ -36,7 +36,7 @@ body.immersive #bar,body.immersive #tabbar{display:none}
 #chromeBtn:hover,#chromeBtn:focus-visible{opacity:1}
 body.immersive.hasdoc #chromeBtn{display:block}
 body.immersive #prog{display:none}
-@media (max-width:760px){.zoomb{display:none}#zoomSel{width:88px}#searchIn{width:110px}#row1{gap:0;padding:2px 2px;flex-wrap:wrap}}
+@media (max-width:760px){#zoomSel{width:88px}#searchIn{width:110px}#row1{gap:0;padding:2px 2px;flex-wrap:wrap}}
 .row{display:flex;align-items:center;gap:4px;padding:2px 6px;flex-wrap:wrap}
 .grp{display:flex;gap:2px;align-items:center;flex-wrap:wrap}
 .sp{flex:1 1 8px}
@@ -301,7 +301,7 @@ dialog.info{border-radius:8px}
 #toast{border-radius:4px;background:#2c2c2c;color:#fff}
 .swatch.on i{border-color:var(--acc);box-shadow:0 0 0 2px var(--panel),0 0 0 4px var(--acc)}
 #sideHandle,#chromeBtn{border-radius:4px}
-@media (max-width:1320px){.ib.zoomb{display:none}.tool span{display:none}.tool{min-width:44px}#searchIn{width:120px}}
+@media (max-width:1320px){.tool span{display:none}.tool{min-width:44px}#searchIn{width:120px}}
 @media (max-width:1100px){.vmodes{margin-right:2px}.vsep{margin:0 4px}}
 #colors{flex-wrap:nowrap}
 
@@ -401,3 +401,11 @@ body.immersive #rail{display:none}
 /* 2쪽 연속: 스크롤도 두 쪽(한 줄) 단위로 달라붙게 */
 body.g2 #viewer{scroll-snap-type:y proximity;scroll-padding-top:8px}
 body.g2 .doc.grid2 .page:nth-child(odd){scroll-snap-align:start}
+
+/* ===== 상단바: 기능별 묶음 + 구분선 (Apple HIG: 앞쪽=탐색, 가운데=보기 조절, 뒤쪽=동작) ===== */
+#row1 .vsep{display:inline-block;height:20px;margin:0 6px;flex:none}
+.zl .vsep,.zr .vsep{margin:0 4px}
+.zr{gap:0}.zl{gap:0}
+.zc .ib.zoomb{display:inline-grid}
+#zoomSel{margin:0 2px}
+@media (max-width:760px){#row1 .vsep{display:none}}
