@@ -85,11 +85,6 @@ body[class*="tool-"] .zone{display:none !important}
 .doc.spread{flex-direction:row;justify-content:center;align-items:flex-start;gap:0}
 .doc.spread.rtl{flex-direction:row-reverse}
 body.paged #pages{justify-content:center;min-height:100%}
-.doc.tn{animation:tn .2s ease-out}
-.doc.tp{animation:tp .2s ease-out}
-@keyframes tn{from{opacity:.25;transform:translateX(28px)}to{opacity:1;transform:none}}
-@keyframes tp{from{opacity:.25;transform:translateX(-28px)}to{opacity:1;transform:none}}
-@media (prefers-reduced-motion:reduce){.doc.tn,.doc.tp{animation:none}}
 #vmenu{position:fixed;z-index:60;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.3);padding:6px;min-width:240px;max-width:94vw}
 #vmenu[hidden]{display:none}
 #vmenu button{display:block;width:100%;text-align:left;white-space:pre}

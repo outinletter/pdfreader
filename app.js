@@ -270,7 +270,6 @@ function gotoPage(n, yPdf = null, instant = false) {
     const dir = S.turnDir; S.turnDir = 0; S.cur = p.num;
     if (S.fit && !dir) { const old = S.scale; fitIfNeeded(); if (Math.abs(old - S.scale) > 0.001) layout(); } // 쪽 넘김(dir)은 확대 비율을 그대로 둔다
     applyView();
-    if (dir && S.el) { S.el.classList.remove('tn', 'tp'); void S.el.offsetWidth; S.el.classList.add(dir > 0 ? 'tn' : 'tp'); }
   }
   let off = 0;
   if (yPdf != null) off = Math.max(0, p.vp.convertToViewportPoint(0, yPdf)[1] - 16);
