@@ -504,14 +504,23 @@ const updateSelBar = debounce(() => {
     el('button', { text: '밑줄', onclick: () => makeTextAnns('ul', S.color === '#ffd400' ? '#ff3b30' : S.color) }),
     el('button', { text: '취소선', onclick: () => makeTextAnns('st', '#ff3b30') }),
     el('button', { text: '메모', onclick: () => makeTextAnns('hl', S.color, true) }),
+    el('button', { class: 'selbm', 'aria-label': '선택한 글자로 북마크 만들기', title: '선택한 글자로 북마크 만들기', onclick: bookmarkSelection }),
     el('button', { text: '복사', onclick: async () => { try { await navigator.clipboard.writeText(getSelection().toString()); toast('복사됨'); } catch { document.execCommand('copy'); } hideSelBar(); } }),
   );
+  $('.selbm', bar).innerHTML = iconSvg('bookmark');
   bar.hidden = false;
   const bw = bar.offsetWidth, bh = bar.offsetHeight;
   let x = clamp(last.right - bw, 6, innerWidth - bw - 6), y = last.bottom + 8;
   if (y + bh > innerHeight - 6) y = Math.max(6, rects[0].top - bh - 8);
   bar.style.left = x + 'px'; bar.style.top = y + 'px';
 }, 220);
+function bookmarkSelection() { // 선택한 글자를 제목으로 현재 쪽 북마크 추가
+  const c = collectSelection(); if (!c || !c.groups.length) { toast('글자를 먼저 선택하세요'); return; }
+  const page = c.groups[0].page, title = c.text.replace(/\s+/g, ' ').trim().slice(0, 60) || `${page}쪽`;
+  if (S.meta.bms.some(b => b.type === 'bm' && b.page === page && b.title === title)) { toast('이미 같은 북마크가 있습니다'); return; }
+  S.meta.bms.push({ id: uid(), type: 'bm', title, page, color: '#ff3b30', parent: null, created: Date.now() });
+  bmsChanged(); getSelection().removeAllRanges(); hideSelBar(); toast(`${page}쪽 북마크 추가: ${title.slice(0, 20)}`);
+}
 document.addEventListener('selectionchange', updateSelBar);
 $('#selbar').addEventListener('pointerdown', e => e.preventDefault());
 $('#selbar').addEventListener('mousedown', e => e.preventDefault());
@@ -789,6 +798,42 @@ function addBm(parent = null) {
   const b = { id: uid(), type: 'bm', title: o || `${S.cur}쪽`, page: S.cur, color: '#ff3b30', parent, created: Date.now() };
   S.meta.bms.push(b); bmsChanged(); setTab('bms'); startRename(b.id); toast(`${S.cur}쪽 북마크 추가`);
 }
+/* 자동 북마크: TextHighlighter(pdf-engine.js)의 BOOKMARK_PATTERNS 방식 — 쪽 본문에서 섹션 제목을 찾아 첫 등장 쪽에 북마크를 만든다 */
+const AUTO_BM = [
+  { label: 'CFP PLAN', pattern: /CFP\s+PLAN/i },
+  { label: 'REFILE POINT', pattern: /\bREFILE\s+FLT\s+PLAN\b/i },
+  { label: 'COPY OF ATS', pattern: /COPY\s+OF\s+ATS\s+FPL/i },
+  { label: 'DISPATCH RELEASE INFORMATION', pattern: /DISPATCH\s+RELEASE\s+INFORMATION|DISPATCH\s+RELEASE\s+INFO/i },
+  { label: 'EQUAL TIME POINT DATA', pattern: /EQUAL\s+TIME\s+POINT\s+DATA/i },
+  { label: 'WEATHER BRIEFING', pattern: /WEATHER\s+BRIEFING/i },
+  { label: 'NOTAM 1', pattern: /(NOTAM\s*(PACKAGE)?\s*[-_]?\s*1)\b|(\[\s*NOTAM\s*1\s*\])/i },
+  { label: 'NOTAM 2', pattern: /(NOTAM\s*(PACKAGE)?\s*[-_]?\s*2)\b|(\[\s*NOTAM\s*2\s*\])/i },
+  { label: 'NOTAM 3', pattern: /(NOTAM\s*(PACKAGE)?\s*[-_]?\s*3)\b|(\[\s*NOTAM\s*3\s*\])/i },
+];
+let autoBmBusy = false;
+async function autoBookmarks() {
+  if (!S.doc) { toast('문서를 먼저 여세요'); return; }
+  if (autoBmBusy) return; autoBmBusy = true;
+  const doc = S.doc, meta = S.meta;
+  try {
+    toast('섹션 제목을 찾는 중…');
+    const found = {};
+    for (let i = 0; i < S.pages.length; i++) {
+      if (S.doc !== doc) return;
+      const t = await pageText(i);
+      for (const bm of AUTO_BM) if (found[bm.label] === undefined && bm.pattern.test(t)) found[bm.label] = i + 1;
+      if (i % 15 === 0) await new Promise(r => setTimeout(r));
+    }
+    const list = Object.entries(found).sort((x, y) => x[1] - y[1]);
+    let added = 0;
+    for (const [title, page] of list) {
+      if (meta.bms.some(b => b.type === 'bm' && b.page === page && b.title === title)) continue;
+      meta.bms.push({ id: uid(), type: 'bm', title, page, color: '#ff3b30', parent: null, created: Date.now() }); added++;
+    }
+    if (meta === S.meta) { bmsChanged(); setTab('bms'); }
+    toast(!list.length ? '찾은 섹션이 없습니다 (CFP PLAN, WEATHER BRIEFING, NOTAM 1~3 …)' : added ? `북마크 ${added}개 생성` : '이미 모두 북마크되어 있습니다');
+  } finally { autoBmBusy = false; }
+}
 function addFolder() { const f = { id: uid(), type: 'folder', title: '새 폴더', parent: null, open: true }; S.meta.bms.push(f); bmsChanged(); setTab('bms'); startRename(f.id); }
 function removeBm(id, silent = false) {
   const bms = S.meta.bms, it = bms.find(b => b.id === id); if (!it) return;
@@ -899,7 +944,7 @@ function updateOutlineActive() {
 function renderBms() {
   const root = $('#p-bms'); root.replaceChildren();
   if (!S.doc) { root.append(el('div', { class: 'hint', text: '문서를 열면 북마크를 만들 수 있습니다.' })); return; }
-  root.append(el('div', { class: 'bar2' }, el('button', { text: '＋ 현재 쪽 북마크', onclick: () => { const ex = S.meta.bms.find(b => b.type === 'bm' && b.page === S.cur); if (ex) { toast('이미 북마크된 쪽입니다'); startRename(ex.id); } else addBm(); } }), el('button', { text: '＋ 폴더', onclick: addFolder })));
+  root.append(el('div', { class: 'bar2' }, el('button', { text: '＋ 현재 쪽 북마크', onclick: () => { const ex = S.meta.bms.find(b => b.type === 'bm' && b.page === S.cur); if (ex) { toast('이미 북마크된 쪽입니다'); startRename(ex.id); } else addBm(); } }), el('button', { text: '＋ 폴더', onclick: addFolder }), el('button', { text: '자동 생성', title: '비행 패키지 섹션(CFP PLAN, WEATHER BRIEFING, NOTAM 1~3 …)을 찾아 북마크 만들기', onclick: autoBookmarks })));
   const bms = S.meta.bms;
   if (!bms.length) root.append(el('div', { class: 'hint', text: '북마크가 없습니다. 상단 ☆ 버튼(Ctrl+B)으로 현재 쪽을 북마크하세요. 항목을 끌어서 순서를 바꾸거나 폴더에 넣을 수 있습니다.' }));
   const build = pid => {
@@ -1289,6 +1334,7 @@ function buildVMenu() {
     act('시계 방향으로 회전', () => $('#btnRot').click()),
     act('전체 화면 (F)', toggleFullscreen),
     head('문서'),
+    act('자동 북마크 만들기 (비행 패키지 섹션)', autoBookmarks),
     act('문서 정보', showInfo),
   );
   m.hidden = false;
