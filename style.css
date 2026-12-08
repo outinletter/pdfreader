@@ -526,3 +526,11 @@ body.tools #row2{justify-content:center;gap:10px}
 /* 펼친 도구 줄: 도구·색상·실행 취소는 왼쪽, 세부 설정(굵기·투명도·지우개)은 오른쪽 */
 body.tools #row2{justify-content:flex-start;gap:10px}
 #detail{margin-left:auto;display:flex;align-items:center;gap:10px;flex-wrap:nowrap;min-width:0}
+
+/* ===== 아이패드 화면에 맞춤: 화면 전체(동적 높이)를 앱이 채우고, 페이지 자체는 스크롤·확대·튕김 없음. 노치/홈 인디케이터 안전 영역 반영 ===== */
+html,body{height:100vh;height:100dvh;width:100%;overscroll-behavior:none;-webkit-text-size-adjust:100%;touch-action:manipulation}
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);box-sizing:border-box}
+#main{min-height:0}
+@media (min-width:1000px) and (pointer:coarse){ /* iPad 가로·세로 공통: 터치 목표 44pt 유지 */
+  .ib,.tool,.tb{min-height:44px}
+}
