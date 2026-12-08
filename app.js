@@ -27,12 +27,12 @@ const ICONS = {
   search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14z M20 20l-4-4',
   pencil: 'M4 20l1-4L16 5l3 3L8 19z M14 7l3 3',
   more: 'M5 12h.01 M12 12h.01 M19 12h.01',
-  hl: 'M14 4l6 6-8 8H8l-4-4V10z M9 20h11', ul: 'M7 4v7a5 5 0 0 0 10 0V4 M5 21h14',
+  hl: '<path d="M15.5 3.5l5 5-8 8-5-5z"/><path d="M7.5 11.5L5 19l7.5-2.5"/><path d="M3 21.5h18" stroke="#f5c400" stroke-width="3.4"/>', ul: 'M7 4v7a5 5 0 0 0 10 0V4 M5 21h14',
   st: 'M4 12h16 M8 7c1-2 3-3 5-3 3 0 4 1.5 4 3 M7 17c1 2 3 3 5 3 3 0 5-1.5 5-3.5',
   note: 'M4 5h16v11H10l-4 4v-4H4z', rect: 'M4 6h16v12H4z', ellipse: 'M3 12a9 6 0 1 0 18 0 9 6 0 1 0-18 0',
-  arrow: 'M5 19L19 5 M10 5h9v9', line: 'M5 19L19 5', thumbs: 'M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z', bookmark: 'M6 3h12v18l-6-4-6 4z', autobm: 'M5 3h10v18l-5-4-5 4z M18 6v6 M15 9h6', outline: 'M4 6h16 M4 12h10 M4 18h13', library: 'M4 4h4v16H4z M10 4h4v16h-4z M16 5l4 1-3.5 14-4-1z', folder: 'M3 6h6l2 2h10v11H3z', save: 'M12 4v11 M7 11l5 5 5-5 M5 20h14', vScroll: 'M3.5 3h7l4 4v14h-11z M10.5 3v4h4 M19.5 8v8 M17.5 10l2-2 2 2 M17.5 14l2 2 2-2', vH: 'M6.5 3h7l4 4v10h-11z M13.5 3v4h4 M3 20h18 M5.5 18l-2.5 2 2.5 2 M18.5 18l2.5 2-2.5 2', vOne: 'M6.5 3h7l4 4v14h-11z M13.5 3v4h4', vTwo: 'M2 3h6.5l3 3v15H2z M8.5 3v3h3 M12.5 3h6.5l3 3v15h-9.5z M19 3v3h3', undo: 'M9 14L4 9l5-5 M4 9h10a6 6 0 0 1 0 12h-3', redo: 'M15 14l5-5-5-5 M20 9H10a6 6 0 0 0 0 12h3', eraser: 'M20 20H9l-5-5 10-10 6 6-8 9 M8 11l6 6',
+  arrow: 'M5 19L19 5 M10 5h9v9', line: 'M5 19L19 5', thumbs: 'M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z', bookmark: 'M6 3h12v18l-6-4-6 4z', autobm: 'M5 3h10v18l-5-4-5 4z M18 6v6 M15 9h6', outline: 'M4 6h16 M4 12h10 M4 18h13', library: 'M4 4h4v16H4z M10 4h4v16h-4z M16 5l4 1-3.5 14-4-1z', folder: 'M3 6h6l2 2h10v11H3z', save: 'M12 4v11 M7 11l5 5 5-5 M5 20h14', vScroll: 'M3.5 3h7l4 4v14h-11z M10.5 3v4h4 M19.5 8v8 M17.5 10l2-2 2 2 M17.5 14l2 2 2-2', vH: 'M6.5 3h7l4 4v10h-11z M13.5 3v4h4 M3 20h18 M5.5 18l-2.5 2 2.5 2 M18.5 18l2.5 2-2.5 2', vOne: 'M6.5 3h7l4 4v14h-11z M13.5 3v4h4', vTwo: 'M2 3h6.5l3 3v15H2z M8.5 3v3h3 M12.5 3h6.5l3 3v15h-9.5z M19 3v3h3', undo: 'M9 14L4 9l5-5 M4 9h10a6 6 0 0 1 0 12h-3', redo: 'M15 14l5-5-5-5 M20 9H10a6 6 0 0 0 0 12h3', eraser: 'M3.5 14.5l8-8.5a1.6 1.6 0 0 1 2.2 0l5.3 5.3a1.6 1.6 0 0 1 0 2.2L12 20H7.6z M8.3 10.2l6.3 6.3 M12 20h8.5',
 };
-const iconSvg = (n, fill = false) => `<svg class="ic${fill ? ' fill' : ''}" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="${ICONS[n]}"${n === 'more' ? ' stroke-width="3.2"' : ''}/></svg>`;
+const iconSvg = (n, fill = false) => `<svg class="ic${fill ? ' fill' : ''}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${ICONS[n].startsWith('<') ? ICONS[n] : `<path d="${ICONS[n]}"${n === 'more' ? ' stroke-width="3.2"' : ''}/>`}</svg>`;
 const initIcons = () => $$('i[data-icon]').forEach(i => { i.innerHTML = iconSvg(i.dataset.icon); });
 const fmtSize = n => n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
 
@@ -787,7 +787,7 @@ $('#btnUndo').onclick = undo; $('#btnRedo').onclick = redo;
 function updateFlags() { const set = new Set((S.meta?.bms || []).filter(b => b.type === 'bm').map(b => b.page)); for (const p of S.pages) p.div.classList.toggle('hasbm', set.has(p.num)); }
 function updateBmBtn() {
   const has = S.meta?.bms.some(b => b.type === 'bm' && b.page === S.cur);
-  const b = $('#btnBm'); b.innerHTML = iconSvg('star', !!has); b.classList.toggle('on', !!has); b.setAttribute('aria-pressed', !!has);
+  const b = $('#btnBm'); if (b) { b.innerHTML = iconSvg('star', !!has); b.classList.toggle('on', !!has); b.setAttribute('aria-pressed', !!has); }
 }
 function toggleBm() {
   if (!S.doc) return;
@@ -871,7 +871,6 @@ function removeBm(id, silent = false) {
   S.meta.bms = bms.filter(b => !del.has(b.id)); bmsChanged();
 }
 function bmsChanged() { saveMeta(); renderBms(); updateFlags(); updateBmBtn(); }
-$('#btnBm').onclick = toggleBm;
 function currentOutlineTitle() {
   if (!S.outline) return '';
   const flat = flatOutline().filter(o => o._idx != null && o._idx <= S.cur - 1); return flat.length ? flat[flat.length - 1].title : '';
@@ -973,7 +972,7 @@ function renderBms() {
   if (!S.doc) { root.append(el('div', { class: 'hint', text: '문서를 열면 북마크를 만들 수 있습니다.' })); return; }
   root.append(el('div', { class: 'bar2 bmbar' }, el('button', { text: '＋ 현재 쪽 북마크', onclick: () => { const ex = S.meta.bms.find(b => b.type === 'bm' && b.page === S.cur); if (ex) { toast('이미 북마크된 쪽입니다'); startRename(ex.id); } else addBm(); } })));
   const bms = S.meta.bms;
-  if (!bms.length) root.append(el('div', { class: 'hint', text: '북마크가 없습니다. 상단 ☆ 버튼(Ctrl+B)으로 현재 쪽을 북마크하세요. 항목을 끌어서 순서를 바꾸거나 폴더에 넣을 수 있습니다.' }));
+  if (!bms.length) root.append(el('div', { class: 'hint', text: '북마크가 없습니다. 위의 "현재 쪽 북마크" 버튼(Ctrl+B)으로 현재 쪽을 북마크하세요. 항목을 끌어서 순서를 바꾸거나 폴더에 넣을 수 있습니다.' }));
   const build = pid => {
     const ul = el('ul');
     for (const b of bms.filter(x => (x.parent || null) === pid)) {

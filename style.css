@@ -534,3 +534,10 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
 @media (min-width:1000px) and (pointer:coarse){ /* iPad 가로·세로 공통: 터치 목표 44pt 유지 */
   .ib,.tool,.tb{min-height:44px}
 }
+
+/* 도구 아이콘: 형광펜(마커+노란 띠)과 지우개(블록)를 확실히 구분, 켜진 도구는 강조 */
+.tool .ic{width:22px;height:22px}
+.tool[data-tool="hl"] .ic path:last-child{stroke:#f5c400}
+.tool.on{background:var(--acc);color:#fff}
+.tool.on[data-tool="hl"] .ic path:last-child{stroke:#ffe066}
+.tool[data-tool="eraser"] .ic{stroke-width:1.8}
