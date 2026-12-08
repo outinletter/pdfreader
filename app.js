@@ -265,17 +265,17 @@ async function renderPage(p) {
 const viewer = () => $('#viewer');
 function gotoPage(n, yPdf = null, instant = false) {
   const p = S.pages[clamp(n, 1, S.pages.length) - 1]; if (!p) return;
-  const paged = isPaged();
+  const paged = isPaged(), keep = paged && !!S.turnDir && yPdf == null; // 쪽 넘김이면 스크롤 위치(정렬)도 유지
   if (paged) {
     const dir = S.turnDir; S.turnDir = 0; S.cur = p.num;
-    if (S.fit) { const old = S.scale; fitIfNeeded(); if (Math.abs(old - S.scale) > 0.001) layout(); }
+    if (S.fit && !dir) { const old = S.scale; fitIfNeeded(); if (Math.abs(old - S.scale) > 0.001) layout(); } // 쪽 넘김(dir)은 확대 비율을 그대로 둔다
     applyView();
     if (dir && S.el) { S.el.classList.remove('tn', 'tp'); void S.el.offsetWidth; S.el.classList.add(dir > 0 ? 'tn' : 'tp'); }
   }
   let off = 0;
   if (yPdf != null) off = Math.max(0, p.vp.convertToViewportPoint(0, yPdf)[1] - 16);
   if (S.view === 'hscroll') { viewer().scrollLeft = p.div.offsetLeft - 8; viewer().scrollTop = 0; }
-  else { viewer().scrollTop = paged && yPdf == null ? 0 : p.div.offsetTop - 8 + off; if (paged) viewer().scrollLeft = 0; }
+  else if (!keep) { viewer().scrollTop = paged && yPdf == null ? 0 : p.div.offsetTop - 8 + off; if (paged) viewer().scrollLeft = 0; }
   updateVisible(); setCur(p.num, true);
 }
 function setCur(n, force = false) {
