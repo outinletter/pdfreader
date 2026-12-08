@@ -17,6 +17,7 @@
 - 브라우저가 저장소를 지울 수 있음(`storage.persisted()`가 false일 수 있음) → 주석 JSON 내보내기로 백업.
 
 ## 최근 세션 로그
+- 2026-12-09 — 하이라이트가 끌어서 고른 글자만 칠해지도록 collectSelection의 글자 범위 계산을 comparePoint 기준으로 정밀화(경계 요소·공백 조각 제외) / 미푸시
 - 2026-12-09 — 아이패드 화면 맞춤(100dvh·안전영역·maximum-scale·manifest orientation), 하위 북마크는 자동 북마크를 다시 눌러야 생성됨 안내 / 푸시함
 - 2026-12-09 — 북마크 삭제 복구(removeBm가 폴더 삭제 때 함께 지워졌었음), 자동 북마크가 하위(DEP/DEST/ALTN, ERA/EDTO, FIR, Vertical Cross-Section) 북마크도 생성, 북마크 간격 축소, 도구 줄 세부 설정 오른쪽 정렬(#detail) / 푸시함
 - 2026-12-08 — 목차(PDF 내장 북마크) 하위 항목 펼치기 수정(오른쪽 큰 화살표, 제목 눌러도 펼침), 북마크 폴더 만들기 기능 삭제(＋폴더 버튼·addFolder) / 푸시함

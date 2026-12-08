@@ -432,11 +432,13 @@ function collectSelection() {
     const p = S.pages[i]; if (!p?.rendered) continue;
     const pr = p.div.getBoundingClientRect(), raw = [];
     for (const span of $$('span:not(.markedContent)', p.text)) {
-      if (!sel.containsNode(span, true)) continue;
       const tn = span.firstChild; if (!tn || tn.nodeType !== 3) continue;
+      // 끌어서 고른 글자 범위와 실제로 겹치는 글자만(경계가 요소 기준이어도 정확히 자른다)
       let s = 0, e = tn.length;
-      if (tn === r.startContainer) s = r.startOffset; if (tn === r.endContainer) e = r.endOffset;
-      if (e <= s) continue;
+      if (r.comparePoint(tn, e) < 0 || r.comparePoint(tn, 0) > 0) continue;
+      if (tn === r.startContainer) s = r.startOffset;
+      if (tn === r.endContainer) e = r.endOffset;
+      if (e <= s || !tn.data.slice(s, e).trim()) continue;
       const rg = document.createRange(); rg.setStart(tn, s); rg.setEnd(tn, e);
       const b = rg.getBoundingClientRect(); if (b.width < 1 || b.height < 1) continue;
       raw.push({ l: b.left - pr.left, t: b.top - pr.top, r: b.right - pr.left, b: b.bottom - pr.top });
