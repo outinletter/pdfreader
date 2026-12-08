@@ -71,6 +71,7 @@
       <button id="btnUndo" class="ib" aria-label="실행 취소" title="실행 취소 (Ctrl+Z)" disabled><i data-icon="undo"></i></button>
       <button id="btnRedo" class="ib" aria-label="다시 실행" title="다시 실행 (Ctrl+Shift+Z)" disabled><i data-icon="redo"></i></button>
     </div>
+    <div id="detail">
     <select id="penW" aria-label="펜 굵기">
       <option value="1">가늘게</option><option value="2" selected>보통</option><option value="4">굵게</option><option value="8">매우 굵게</option>
     </select>
@@ -78,6 +79,8 @@
     <select id="eraserSel" aria-label="지우개 방식">
       <option value="obj">개체 지우기</option><option value="p6">부분 지우기 · 가늘게</option><option value="p14">부분 지우기 · 보통</option><option value="p28">부분 지우기 · 넓게</option>
     </select>
+  
+    </div>
   </div>
   <div class="row" id="row3" role="search">
     <div class="sfield"><i data-icon="search"></i><input id="searchIn" type="search" placeholder="문서에서 검색" aria-label="문서 내 검색" enterkeyhint="search"><span id="searchCnt" aria-live="polite"></span></div>

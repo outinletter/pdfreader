@@ -512,3 +512,17 @@ body.tools #row2{justify-content:center;gap:10px}
 #p-outline .item .caret[hidden]{display:none}
 #p-outline .item .caret .ic{width:18px;height:18px;transition:transform .12s}
 #p-outline .item .caret.closed .ic{transform:rotate(-90deg)}
+
+/* 북마크 사이 간격 약간 좁힘 */
+#p-bms .tree>ul>li>.item{min-height:38px}
+#p-bms .item .lbl{min-height:38px;padding:4px 0}
+#p-bms .tree ul ul{margin-bottom:2px}
+#p-bms .tree ul ul .item{min-height:32px}
+#p-bms .tree ul ul .item .lbl{min-height:32px}
+#p-outline .item{min-height:38px}
+#p-outline ul ul .item{min-height:32px}
+#p-outline .item .lbl{padding:4px 0}
+
+/* 펼친 도구 줄: 도구·색상·실행 취소는 왼쪽, 세부 설정(굵기·투명도·지우개)은 오른쪽 */
+body.tools #row2{justify-content:flex-start;gap:10px}
+#detail{margin-left:auto;display:flex;align-items:center;gap:10px;flex-wrap:nowrap;min-width:0}

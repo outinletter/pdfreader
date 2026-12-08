@@ -825,14 +825,48 @@ async function autoBookmarks() {
       if (i % 15 === 0) await new Promise(r => setTimeout(r));
     }
     const list = Object.entries(found).sort((x, y) => x[1] - y[1]);
+    const endOf = p => Math.min(S.pages.length + 1, ...Object.values(found).filter(q => q > p));
+    const tagScan = async (from, to, tagPat, firstOnly) => {
+      const re = new RegExp('\\[\\s*(' + tagPat + ')\\s*\\]\\s*([A-Z]{3,4})\\b', 'gi'), out = [], seen = new Set();
+      for (let p = from; p < to; p++) {
+        const t = await pageText(p - 1); let m; re.lastIndex = 0;
+        while ((m = re.exec(t)) !== null) {
+          const tag = m[1].toUpperCase().replace(/\s+/g, ' '), key = firstOnly ? tag : tag + m[2].toUpperCase() + p;
+          if (seen.has(key)) continue; seen.add(key); out.push({ title: `${tag} ${m[2].toUpperCase()}`, page: p });
+        }
+      }
+      if (firstOnly) { const order = ['DEP', 'DEST', 'ALTN']; out.sort((x, y) => order.indexOf(x.title.split(' ')[0]) - order.indexOf(y.title.split(' ')[0])); }
+      return out;
+    };
+    const subs = {};
+    if (found['NOTAM 1']) subs['NOTAM 1'] = await tagScan(found['NOTAM 1'], endOf(found['NOTAM 1']), 'DEP|DEST|ALTN', true);
+    if (found['NOTAM 2']) subs['NOTAM 2'] = await tagScan(found['NOTAM 2'], endOf(found['NOTAM 2']), '(?:\\d+\\s*%\\s*)?ERA|EDTO|REFILE', false);
+    if (found['NOTAM 3']) subs['NOTAM 3'] = await tagScan(found['NOTAM 3'], endOf(found['NOTAM 3']), 'FIR', false);
+    if (found['WEATHER BRIEFING'] && found['NOTAM 1'] && found['NOTAM 1'] - 1 > found['WEATHER BRIEFING']) subs['WEATHER BRIEFING'] = [{ title: 'Vertical Cross-Section', page: found['NOTAM 1'] - 1 }];
     let added = 0;
     for (const [title, page] of list) {
       if (meta.bms.some(b => b.type === 'bm' && b.page === page && b.title === title)) continue;
       meta.bms.push({ id: uid(), type: 'bm', title, page, color: '#ff3b30', parent: null, created: Date.now() }); added++;
     }
+    for (const [title, kids] of Object.entries(subs)) {
+      const par = meta.bms.find(b => b.type === 'bm' && !b.parent && b.title === title); if (!par) continue;
+      for (const k of kids) {
+        if (meta.bms.some(b => b.parent === par.id && b.title === k.title && b.page === k.page)) continue;
+        meta.bms.push({ id: uid(), type: 'bm', title: k.title, page: k.page, color: '#ff3b30', parent: par.id, created: Date.now() }); added++;
+      }
+      par.open = true;
+    }
     if (meta === S.meta) { bmsChanged(); setTab('bms'); }
     toast(!list.length ? '찾은 섹션이 없습니다 (CFP PLAN, WEATHER BRIEFING, NOTAM 1~3 …)' : added ? `북마크 ${added}개 생성` : '이미 모두 북마크되어 있습니다');
   } finally { autoBmBusy = false; }
+}
+function removeBm(id, silent = false) {
+  const bms = S.meta.bms, it = bms.find(b => b.id === id); if (!it) return;
+  const kids = bms.filter(b => b.parent === id);
+  if (kids.length && !silent && !confirm(`"${it.title}"과(와) 하위 북마크 ${kids.length}개를 삭제할까요?`)) return;
+  const del = new Set([id]); let ch = true;
+  while (ch) { ch = false; for (const b of bms) if (b.parent && del.has(b.parent) && !del.has(b.id)) { del.add(b.id); ch = true; } }
+  S.meta.bms = bms.filter(b => !del.has(b.id)); bmsChanged();
 }
 function bmsChanged() { saveMeta(); renderBms(); updateFlags(); updateBmBtn(); }
 $('#btnBm').onclick = toggleBm;
