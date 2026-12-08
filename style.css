@@ -309,3 +309,70 @@ dialog.info{border-radius:8px}
 @media (max-width:1320px){.ib.zoomb{display:none}.tool span{display:none}.tool{min-width:44px}#searchIn{width:120px}}
 @media (max-width:1100px){.vmodes{margin-right:2px}.vsep{margin:0 4px}}
 #colors{flex-wrap:nowrap}
+
+.doc.hscroll{flex-direction:row;align-items:flex-start;gap:10px}
+body.hs #pages{align-items:flex-start}
+#pgPill{position:fixed;right:16px;bottom:16px;z-index:30;min-height:36px;padding:0 14px;border-radius:18px;background:rgba(44,44,44,.88);color:#fff;font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s}
+#pgPill.show{opacity:1;pointer-events:auto}
+@media (hover:hover){#pgPill:hover{background:rgba(44,44,44,.88)}}
+
+/* ===== 디자인 다듬기 ===== */
+#prog{height:2px;opacity:.7}
+#sidehead{min-height:40px;padding:0 4px 0 14px;font-size:13px;letter-spacing:.2px;color:var(--mut);font-weight:600}
+#sidehead .tb{border:0;background:transparent;min-height:32px;min-width:0;padding:0 10px;font-size:12.5px}
+#sidehead .tb:hover{background:var(--hov)}
+#tabs{padding:0 4px}
+#tabs button{min-height:40px;font-size:12.5px}
+#tabs button:hover{background:var(--hov)}
+.panel{padding:8px}
+.panel .item,.panel .lib,.panel .thumb{border-radius:6px}
+.panel .item:hover{background:var(--hov)}
+/* 상단 도구: 그룹 구분과 선택 상태를 분명하게 */
+#row2{gap:2px;padding:4px 10px;min-height:52px}
+#tools{gap:2px;padding-right:8px;margin-right:6px;border-right:1px solid var(--line)}
+#colors{gap:0;padding-right:8px;margin-right:6px;border-right:1px solid var(--line)}
+.swatch{width:36px;min-width:36px;height:40px}
+.swatch i{width:22px;height:22px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}
+button.tool{border-radius:6px}
+button.tool.on{background:var(--acc);color:#fff;box-shadow:none}
+button.tool.on .ic{stroke:#fff}
+#undoGrp{margin-left:2px}
+#penW,#eraserSel{border-radius:6px;background:var(--panel)}
+/* 상단 아이콘 */
+.ib{border-radius:6px}
+.ib.on{background:var(--sel);color:var(--acc)}
+.vmodes{border-radius:6px;background:var(--bg);border:0;padding:2px;gap:2px}
+.vmodes .ib{border-radius:4px;min-width:36px;min-height:36px;border:0}
+.vmodes .ib+.ib{border-left:0}
+.vmodes .ib.on{background:var(--panel);box-shadow:0 1px 2px rgba(0,0,0,.2)}
+#pageIn{border-radius:6px;min-height:34px;width:56px}
+#zoomSel{border-radius:6px;min-height:34px}
+#bar{box-shadow:0 1px 0 var(--line)}
+/* 문서 탭 */
+#tabbar{min-height:38px}
+.dtab{border-right:0;border-radius:6px 6px 0 0;margin:4px 2px 0}
+.dtab.on{background:var(--panel);box-shadow:inset 0 3px 0 var(--acc);border:1px solid var(--line);border-bottom:0}
+.dtab .dl{min-height:34px}
+.dtab .dx{min-height:34px;min-width:34px;width:34px;border-radius:50%}
+.dtab .dx:hover{background:var(--hov)}
+/* 문서 바탕·쪽 */
+.page{box-shadow:0 1px 3px rgba(0,0,0,.18),0 6px 20px rgba(0,0,0,.12);border-radius:1px}
+#sideHandle{background:var(--panel);box-shadow:0 1px 6px rgba(0,0,0,.25);border:1px solid var(--line)}
+/* 시작 화면 */
+#welcome{color:var(--fg)}
+#welcome p{color:var(--mut);line-height:1.6}
+
+/* ===== Acrobat 구조: 왼쪽 아이콘 레일 · 항상 보이는 문서 탭 · 위아래 쪽 이동 ===== */
+#rail{width:48px;flex:none;background:var(--bg);border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:center;padding:6px 0;gap:4px}
+#rail button{width:40px;height:40px;min-width:40px;min-height:40px;padding:0;border-radius:6px;position:relative;color:var(--mut)}
+#rail button.on{background:var(--sel);color:var(--acc)}
+#rail button.on::before{content:"";position:absolute;left:-4px;top:8px;bottom:8px;width:3px;border-radius:2px;background:var(--acc)}
+#tabs{display:none}
+#sideHandle{display:none !important}
+body.immersive #rail{display:none}
+#docTitle{display:none}
+@media (max-width:760px){#rail{width:44px}#rail button{width:36px;min-width:36px}}
+/* Acrobat처럼 문서 탭이 맨 위, 그 아래 도구 모음 */
+#tabbar{order:-1;border-bottom:1px solid var(--line);padding-top:0}
+.dtab{margin:4px 2px 0}
+#prog{display:none}

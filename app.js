@@ -30,7 +30,7 @@ const ICONS = {
   hl: 'M14 4l6 6-8 8H8l-4-4V10z M9 20h11', ul: 'M7 4v7a5 5 0 0 0 10 0V4 M5 21h14',
   st: 'M4 12h16 M8 7c1-2 3-3 5-3 3 0 4 1.5 4 3 M7 17c1 2 3 3 5 3 3 0 5-1.5 5-3.5',
   note: 'M4 5h16v11H10l-4 4v-4H4z', rect: 'M4 6h16v12H4z', ellipse: 'M3 12a9 6 0 1 0 18 0 9 6 0 1 0-18 0',
-  arrow: 'M5 19L19 5 M10 5h9v9', line: 'M5 19L19 5', vScroll: 'M7 3h10v7H7z M7 14h10v7H7z', vOne: 'M7 3h10v18H7z', vTwo: 'M3 5h8v14H3z M13 5h8v14h-8z', undo: 'M9 14L4 9l5-5 M4 9h10a6 6 0 0 1 0 12h-3', redo: 'M15 14l5-5-5-5 M20 9H10a6 6 0 0 0 0 12h3', eraser: 'M20 20H9l-5-5 10-10 6 6-8 9 M8 11l6 6',
+  arrow: 'M5 19L19 5 M10 5h9v9', line: 'M5 19L19 5', thumbs: 'M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z', bookmark: 'M6 3h12v18l-6-4-6 4z', outline: 'M4 6h16 M4 12h10 M4 18h13', library: 'M4 4h4v16H4z M10 4h4v16h-4z M16 5l4 1-3.5 14-4-1z', folder: 'M3 6h6l2 2h10v11H3z', save: 'M12 4v11 M7 11l5 5 5-5 M5 20h14', vScroll: 'M7 3h10v7H7z M7 14h10v7H7z', vH: 'M3 7h7v10H3z M14 7h7v10h-7z', vOne: 'M7 3h10v18H7z', vTwo: 'M3 5h8v14H3z M13 5h8v14h-8z', undo: 'M9 14L4 9l5-5 M4 9h10a6 6 0 0 1 0 12h-3', redo: 'M15 14l5-5-5-5 M20 9H10a6 6 0 0 0 0 12h3', eraser: 'M20 20H9l-5-5 10-10 6 6-8 9 M8 11l6 6',
 };
 const iconSvg = (n, fill = false) => `<svg class="ic${fill ? ' fill' : ''}" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="${ICONS[n]}"${n === 'more' ? ' stroke-width="3.2"' : ''}/></svg>`;
 const initIcons = () => $$('i[data-icon]').forEach(i => { i.innerHTML = iconSvg(i.dataset.icon); });
@@ -76,7 +76,7 @@ const tabs = []; let activeTab = null;
 const persistTabs = () => { localStorage.openTabs = JSON.stringify({ ids: tabs.map(t => t.id), active: activeTab?.id }); };
 function renderTabs() {
   const bar = $('#tabbar'); bar.replaceChildren();
-  bar.hidden = tabs.length < 2; document.body.classList.toggle('multi', tabs.length > 1);
+  bar.hidden = tabs.length < 1; document.body.classList.toggle('multi', tabs.length > 1);
   for (const t of tabs) {
     const on = t === activeTab;
     bar.append(el('div', { class: 'dtab' + (on ? ' on' : ''), role: 'tab', 'aria-selected': on },
@@ -201,10 +201,10 @@ function baseSize(p) { const v = p.obj.getViewport({ scale: 1, rotation: (p.obj.
 function fitIfNeeded() {
   if (!S.pages.length || !S.fit) return;
   const v = $('#viewer');
-  const bs = (S.view === 'scroll' ? [S.pages[0]] : S.view === 'grid2' ? S.pages.slice(0, 2) : groupOf(S.cur).map(n => S.pages[n - 1])).map(baseSize);
+  const bs = (S.view === 'scroll' || S.view === 'hscroll' ? [S.pages[0]] : S.view === 'grid2' ? S.pages.slice(0, 2) : groupOf(S.cur).map(n => S.pages[n - 1])).map(baseSize);
   const sumW = bs.reduce((s, b) => s + b.width, 0), maxH = Math.max(...bs.map(b => b.height));
   const w = (v.clientWidth - 28) / sumW, h = (v.clientHeight - 28) / maxH;
-  S.scale = clamp(S.fit === 'width' ? w : Math.min(w, h), 0.25, 5);
+  S.scale = clamp(S.view === 'hscroll' ? h : S.fit === 'width' ? w : Math.min(w, h), 0.25, 5);
 }
 function layout() {
   S.gen++;
@@ -226,10 +226,10 @@ function updateVisible() {
   let want = new Set();
   if (isPaged()) want = new Set(groupOf(S.cur).map(n => n - 1));
   else {
-    const top = v.scrollTop - 1400, bot = v.scrollTop + v.clientHeight + 1400;
+    const hs = S.view === 'hscroll', top = (hs ? v.scrollLeft : v.scrollTop) - 1400, bot = (hs ? v.scrollLeft + v.clientWidth : v.scrollTop + v.clientHeight) + 1400;
     for (let i = findPageAt(top); i < S.pages.length; i++) {
-      const d = S.pages[i].div; if (d.offsetTop > bot) break;
-      if (d.offsetTop + d.offsetHeight >= top) want.add(i);
+      const d = S.pages[i].div, o = hs ? d.offsetLeft : d.offsetTop; if (o > bot) break;
+      if (o + (hs ? d.offsetWidth : d.offsetHeight) >= top) want.add(i);
     }
   }
   for (const i of [...S.rendered]) if (!want.has(i)) { const p = S.pages[i]; p.task?.cancel?.(); p.task = null; p.rendering = false; releaseDom(p); S.rendered.delete(i); }
@@ -238,7 +238,7 @@ function updateVisible() {
 }
 function findPageAt(y) { // 마지막으로 offsetTop <= y 인 쪽 (이진 탐색)
   let lo = 0, hi = S.pages.length - 1;
-  while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (S.pages[mid].div.offsetTop <= y) lo = mid; else hi = mid - 1; }
+  while (lo < hi) { const mid = (lo + hi + 1) >> 1; if ((S.view === 'hscroll' ? S.pages[mid].div.offsetLeft : S.pages[mid].div.offsetTop) <= y) lo = mid; else hi = mid - 1; }
   return lo;
 }
 async function renderPage(p) {
@@ -274,8 +274,8 @@ function gotoPage(n, yPdf = null, instant = false) {
   }
   let off = 0;
   if (yPdf != null) off = Math.max(0, p.vp.convertToViewportPoint(0, yPdf)[1] - 16);
-  viewer().scrollTop = paged && yPdf == null ? 0 : p.div.offsetTop - 8 + off;
-  if (paged) viewer().scrollLeft = 0;
+  if (S.view === 'hscroll') { viewer().scrollLeft = p.div.offsetLeft - 8; viewer().scrollTop = 0; }
+  else { viewer().scrollTop = paged && yPdf == null ? 0 : p.div.offsetTop - 8 + off; if (paged) viewer().scrollLeft = 0; }
   updateVisible(); setCur(p.num, true);
 }
 function setCur(n, force = false) {
@@ -293,18 +293,18 @@ viewer().addEventListener('scroll', () => {
   scrollRaf = requestAnimationFrame(() => {
     scrollRaf = 0; if (!S.pages.length) return;
     if (isPaged()) { hideSelBar(); return; }
-    const v = viewer(); setCur(findPageAt(v.scrollTop + v.clientHeight * 0.3) + 1); updateVisible();
+    const v = viewer(); setCur(findPageAt(S.view === 'hscroll' ? v.scrollLeft + v.clientWidth * 0.3 : v.scrollTop + v.clientHeight * 0.3) + 1); updateVisible(); showPill();
     hideSelBar();
   });
 }, { passive: true });
 function setScale(ns, fit = null) {
   if (!S.pages.length) return;
   const v = viewer(), p = S.pages[S.cur - 1];
-  const frac = (v.scrollTop - p.div.offsetTop) / p.div.offsetHeight;
+  const hs = S.view === 'hscroll', frac = hs ? (v.scrollLeft - p.div.offsetLeft) / p.div.offsetWidth : (v.scrollTop - p.div.offsetTop) / p.div.offsetHeight;
   S.fit = fit; S.scale = clamp(ns, 0.25, 5);
   if (fit) fitIfNeeded();
   layout();
-  v.scrollTop = p.div.offsetTop + frac * p.div.offsetHeight; updateVisible();
+  if (hs) v.scrollLeft = p.div.offsetLeft + frac * p.div.offsetWidth; else v.scrollTop = p.div.offsetTop + frac * p.div.offsetHeight; updateVisible();
   S.meta.scale = S.scale; S.meta.fit = S.fit; saveMeta();
 }
 const ZOOMS = [0.5, 0.75, 1, 1.25, 1.5, 2, 3, 4];
@@ -807,7 +807,7 @@ function currentOutlineTitle() {
 /* ---------- sidebar: tabs & resizing ---------- */
 function setTab(t, open = true) {
   S.tab = t; localStorage.tab = t;
-  $$('#tabs button').forEach(b => { const on = b.dataset.tab === t; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+  $$('#tabs button,#rail button').forEach(b => { const on = b.dataset.tab === t; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
   $$('.panel').forEach(p => p.classList.toggle('on', p.id === 'p-' + t));
   if (open && document.body.classList.contains('sbhide')) toggleSide(true);
   if (t === 'lib') renderLib();
@@ -815,6 +815,8 @@ function setTab(t, open = true) {
   if (t === 'search' && open) openSearch();
 }
 $$('#tabs button').forEach(b => b.onclick = () => setTab(b.dataset.tab));
+$$('#rail button').forEach(b => b.onclick = () => { if (b.dataset.tab === S.tab && !document.body.classList.contains('sbhide')) toggleSide(false); else setTab(b.dataset.tab); });
+$('#btnSave2').onclick = () => $('#btnSave').click();
 function toggleSide(force) {
   const hide = force === undefined ? !document.body.classList.contains('sbhide') : !force;
   document.body.classList.toggle('sbhide', hide); localStorage.sbhide = hide ? '1' : '0';
@@ -1206,7 +1208,7 @@ function applyView() {
   const paged = isPaged();
   document.body.classList.toggle('paged', paged);
   if (!S.el) return;
-  S.el.classList.toggle('grid2', S.view === 'grid2');
+  S.el.classList.toggle('grid2', S.view === 'grid2'); S.el.classList.toggle('hscroll', S.view === 'hscroll'); document.body.classList.toggle('hs', S.view === 'hscroll');
   S.el.classList.toggle('spread', S.view === 'spread'); S.el.classList.toggle('rtl', rtlActive());
   const grp = paged ? new Set(groupOf(S.cur)) : null;
   for (const p of S.pages) p.div.style.display = grp && !grp.has(p.num) ? 'none' : '';
@@ -1263,6 +1265,7 @@ function buildVMenu() {
   m.replaceChildren(
     head('보기 방식'),
     it('연속 스크롤', S.view === 'scroll', () => setView('scroll')),
+    it('가로 스크롤 (옆으로 넘기기)', S.view === 'hscroll', () => setView('hscroll')),
     it('2쪽 연속 스크롤 (나란히)', S.view === 'grid2', () => setView('grid2')),
     it('한 쪽씩 보기', S.view === 'single', () => setView('single')),
     it('2쪽씩 보기 (1·2, 3·4 …)', S.view === 'spread' && !S.cover, () => setSpread(false)),
@@ -1322,4 +1325,17 @@ initIcons(); setTab(S.tab, false); renderBms(); renderAnnList(); renderOutline()
   } catch { }
 })();
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => { });
+
+/* ---------- 하단 쪽 표시(스크롤 중 잠깐 나타남, 누르면 쪽 이동) · 가로 스크롤 휠 · 더블탭 확대 ---------- */
+let pillT;
+function showPill() { const b = $('#pgPill'); if (!S.doc) return; b.textContent = S.cur + ' / ' + S.pages.length; b.classList.add('show'); clearTimeout(pillT); pillT = setTimeout(() => b.classList.remove('show'), 1400); }
+$('#pgPill').onclick = () => { const n = parseInt(prompt('이동할 쪽 번호 (1–' + S.pages.length + ')', S.cur), 10); if (n) gotoPage(n); };
+viewer().addEventListener('wheel', e => { if (S.view === 'hscroll' && !e.ctrlKey && !e.deltaX && e.deltaY) { viewer().scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
+let lastTap = null;
+$('#pages').addEventListener('pointerup', e => {
+  if (e.pointerType !== 'touch' || S.tool || !S.doc || ink || er) return;
+  const t = performance.now();
+  if (lastTap && t - lastTap.t < 320 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 30) { lastTap = null; if (S.fit === 'width' || S.fit === 'page') setScale(S.scale * 2, null); else setScale(S.scale, 'width'); }
+  else lastTap = { t, x: e.clientX, y: e.clientY };
+});
 window.__pdfreaderStarted = true;
