@@ -248,3 +248,64 @@ body.penonly .page,body.penonly .page svg.top{touch-action:pan-x pan-y !importan
 
 .vmodes{display:inline-flex;margin-right:4px}
 @media (max-width:760px){.vmodes{display:none}}
+
+/* ===== Adobe Acrobat Reader 풍 디자인 (Spectrum 팔레트) ===== */
+:root{
+  --bg:#f4f4f4;--panel:#fff;--fg:#2c2c2c;--mut:#6e6e6e;--line:#e1e1e1;--acc:#1473e6;--hov:#eaeaea;--sel:#d7e8fb;--desk:#e6e6e6;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#1d1d1d;--panel:#2c2c2c;--fg:#eaeaea;--mut:#a0a0a0;--line:#404040;--acc:#378ef0;--hov:#3a3a3a;--sel:#1f3a5c;--desk:#1a1a1a}
+}
+body{font:14px "Adobe Clean","Source Sans Pro","Noto Sans KR","Apple SD Gothic Neo","Segoe UI",system-ui,sans-serif}
+button{border-radius:4px}
+input[type=text],input[type=search],select,textarea{border-radius:4px;border:1px solid #b3b3b3;background:var(--panel);min-height:36px}
+@media (prefers-color-scheme:dark){input[type=text],input[type=search],select,textarea{border-color:#5a5a5a}}
+input[type=text]:hover,input[type=search]:hover,select:hover{border-color:#8e8e8e}
+input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--acc);outline-offset:0;border-color:var(--acc)}
+button.on,.ib.on{background:var(--sel);color:var(--acc);border-color:transparent}
+button.tool.on{box-shadow:inset 0 -2px 0 var(--acc)}
+.ic{stroke-width:1.7}
+/* 상단 도구 모음: 흰 바탕 + 얇은 구분선 */
+#bar{background:var(--panel);border-bottom:1px solid var(--line);box-shadow:0 1px 2px rgba(0,0,0,.06)}
+#row2{background:var(--bg);border-top:1px solid var(--line)}
+.vsep{background:var(--line)}
+.title{color:var(--fg);font-weight:600}
+#pageIn{border-radius:4px}
+.vmodes{border:1px solid var(--line);border-radius:4px;overflow:hidden;margin-right:8px}
+.vmodes .ib{border-radius:0;border:0;min-width:40px}
+.vmodes .ib+.ib{border-left:1px solid var(--line)}
+/* 문서 탭: 평평한 Acrobat 탭 */
+#tabbar{background:var(--bg);padding:0 6px;gap:0;border-bottom:1px solid var(--line)}
+.dtab{background:transparent;border:0;border-right:1px solid var(--line);border-radius:0;flex:0 1 200px}
+.dtab .dl{border-radius:0;font-size:13px}
+.dtab.on{background:var(--panel);box-shadow:inset 0 -3px 0 var(--acc)}
+.dtab:not(.on):hover{background:var(--hov)}
+/* 사이드바 */
+#side{background:var(--panel);border-right:1px solid var(--line)}
+#sidehead{background:var(--bg);font-size:13px;text-transform:none}
+#tabs{background:var(--bg)}
+#tabs button{font-size:12.5px;color:var(--mut)}
+#tabs button.on{color:var(--acc);border-bottom:3px solid var(--acc);font-weight:600}
+#resizer::before{background:transparent}
+#resizer:hover::before,#resizer.drag::before{background:var(--acc)}
+/* 문서 영역 */
+#prog{background:transparent;height:2px}
+.page{box-shadow:0 0 0 1px rgba(0,0,0,.12),0 2px 8px rgba(0,0,0,.18)}
+body.night #viewer,body.sepia #viewer{background:var(--desk)}
+/* 메뉴·팝업·대화상자 */
+#vmenu,#pop,#selbar{border-radius:6px;border:1px solid var(--line);box-shadow:0 4px 16px rgba(0,0,0,.2)}
+#vmenu button{border-radius:3px;min-height:36px}
+#vmenu .vh{text-transform:none;font-weight:600;color:var(--mut);border-top:1px solid var(--line);margin-top:4px;padding-top:10px}
+#vmenu .vh:first-child{border-top:0;margin-top:0}
+dialog.info{border-radius:8px}
+#pop button.danger{color:#d7373f}
+/* 파란 기본 버튼 (시작 화면·큰 버튼) */
+.tb.big{background:var(--acc);color:#fff;border-radius:16px;padding:0 24px;min-height:44px;font-weight:600}
+@media (hover:hover){.tb.big:hover{background:#0d66d0}}
+#welcome h1{font-weight:600}
+#toast{border-radius:4px;background:#2c2c2c;color:#fff}
+.swatch.on i{border-color:var(--acc);box-shadow:0 0 0 2px var(--panel),0 0 0 4px var(--acc)}
+#sideHandle,#chromeBtn{border-radius:4px}
+@media (max-width:1320px){.ib.zoomb{display:none}.tool span{display:none}.tool{min-width:44px}#searchIn{width:120px}}
+@media (max-width:1100px){.vmodes{margin-right:2px}.vsep{margin:0 4px}}
+#colors{flex-wrap:nowrap}
