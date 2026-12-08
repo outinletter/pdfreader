@@ -32,6 +32,11 @@
       <button id="btnZoomIn" class="ib zoomb" aria-label="확대" title="확대 (Ctrl++)"><i data-icon="plus"></i></button>
     </div>
     <div class="zr">
+      <div class="vmodes" role="group" aria-label="보기 방식">
+        <button class="ib" data-view="scroll" aria-label="연속 스크롤" title="연속 스크롤"><i data-icon="vScroll"></i></button>
+        <button class="ib" data-view="single" aria-label="한 쪽 보기" title="한 쪽 보기"><i data-icon="vOne"></i></button>
+        <button class="ib" data-view="spread" aria-label="두 쪽 보기" title="두 쪽 보기"><i data-icon="vTwo"></i></button>
+      </div>
       <input id="searchIn" type="search" placeholder="검색" aria-label="문서 내 검색">
       <button id="btnSearch" class="ib" aria-label="검색" title="검색 (Ctrl+F)"><i data-icon="search"></i></button>
       <button id="btnBm" class="ib" aria-label="현재 쪽 북마크" title="현재 쪽 북마크 (Ctrl+B)"><i data-icon="star"></i></button>
@@ -52,11 +57,20 @@
       <button class="tool" data-tool="rect" title="사각형 (R)"><i data-icon="rect"></i><span>사각형</span></button>
       <button class="tool" data-tool="ellipse" title="원 (O)"><i data-icon="ellipse"></i><span>원</span></button>
       <button class="tool" data-tool="arrow" title="화살표 (A)"><i data-icon="arrow"></i><span>화살표</span></button>
+      <button class="tool" data-tool="line" title="직선 (L)"><i data-icon="line"></i><span>직선</span></button>
       <button class="tool" data-tool="eraser" title="지우개 (E)"><i data-icon="eraser"></i><span>지우개</span></button>
     </div>
     <div class="grp" id="colors" role="radiogroup" aria-label="색상"></div>
+    <div class="grp" id="undoGrp">
+      <button id="btnUndo" class="ib" aria-label="실행 취소" title="실행 취소 (Ctrl+Z)" disabled><i data-icon="undo"></i></button>
+      <button id="btnRedo" class="ib" aria-label="다시 실행" title="다시 실행 (Ctrl+Shift+Z)" disabled><i data-icon="redo"></i></button>
+    </div>
     <select id="penW" aria-label="펜 굵기">
       <option value="1">가늘게</option><option value="2" selected>보통</option><option value="4">굵게</option><option value="8">매우 굵게</option>
+    </select>
+    <label id="opacWrap" class="oprow" title="도구 투명도">투명도 <input id="opac" type="range" min="10" max="100" step="5" value="100" aria-label="도구 투명도"><output id="opacV">100%</output></label>
+    <select id="eraserSel" aria-label="지우개 방식">
+      <option value="obj">개체 지우기</option><option value="p6">부분 지우기 · 가늘게</option><option value="p14">부분 지우기 · 보통</option><option value="p28">부분 지우기 · 넓게</option>
     </select>
     <button id="btnToolsHide" class="tb" aria-label="주석 도구 숨기기" title="주석 도구 숨기기">도구 숨기기 <i data-icon="chevD" style="transform:rotate(180deg)"></i></button>
   </div>
@@ -103,6 +117,7 @@
 <div id="vmenu" role="menu" hidden></div>
 <div id="selbar" hidden></div>
 <div id="pop" hidden></div>
+<div id="ecur" hidden></div>
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script src="lib/pdf-lib.min.js"></script>
