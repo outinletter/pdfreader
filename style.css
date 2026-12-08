@@ -376,3 +376,9 @@ body.immersive #rail{display:none}
 #tabbar{order:-1;border-bottom:1px solid var(--line);padding-top:0}
 .dtab{margin:4px 2px 0}
 #prog{display:none}
+/* 문서 탭 높이 축소 */
+#tabbar{min-height:32px}
+.dtab{margin:3px 2px 0}
+.dtab .dl{min-height:28px;font-size:12.5px}
+.dtab .dx{min-height:28px;min-width:28px;width:28px}
+.dnew{min-height:28px;min-width:32px;margin-top:3px}
