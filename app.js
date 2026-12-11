@@ -992,8 +992,9 @@ function renderBms() {
     for (const b of bms.filter(x => (x.parent || null) === pid)) {
       const li = el('li'), row = el('div', { class: 'item' + (b.type === 'folder' ? ' isfolder' : ''), draggable: 'true', 'data-id': b.id });
       if (b.type === 'bm' && b.page === S.cur) row.classList.add('act');
+      if (b.id === S.bmSel) row.classList.add('sel');
       const kids = bms.filter(x => x.parent === b.id).length;
-      const lbl = el('button', { class: 'lbl', onclick: () => { if (b.type === 'folder') { b.open = !b.open; bmsChanged(); } else { goBm(b); if (kids) { b.open = !b.open; bmsChanged(); } } }, ondblclick: () => startRename(b.id) },
+      const lbl = el('button', { class: 'lbl', onclick: () => { S.bmSel = b.id; $$('#p-bms .tree .item').forEach(r => r.classList.toggle('sel', r.dataset.id === String(b.id))); if (b.type === 'folder') { b.open = !b.open; bmsChanged(); } else { goBm(b); if (kids) { b.open = !b.open; bmsChanged(); } } }, ondblclick: () => startRename(b.id) },
         el('b', { text: b.title || '(이름 없음)' }));
       row.append(lbl);
       if (kids || b.type === 'folder') {

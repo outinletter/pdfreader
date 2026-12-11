@@ -666,3 +666,6 @@ body.searching #row3{position:absolute;top:calc(100% + 6px);right:8px;width:min(
 #p-bms .tree *{-webkit-tap-highlight-color:transparent}
 #p-bms .bmhead .autobm{gap:6px}
 #p-bms .bmhead .autobm .ic{stroke:currentColor;width:17px;height:17px}
+/* 누른 북마크만 굵게 */
+#p-bms .tree .item .lbl b{font-weight:400}
+#p-bms .tree .item.sel .lbl b{font-weight:800}
