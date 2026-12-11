@@ -564,3 +564,7 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
     body:not(.immersive) #tabbar:not([hidden]){position:fixed;top:0;left:0;right:0;z-index:40;box-sizing:border-box;height:calc(env(safe-area-inset-top) + 34px);min-height:0;padding-top:env(safe-area-inset-top);background-color:var(--bg)}
   }
 }
+
+/* 글자 도구: 손가락 끌기도 선택(칠하기). 'Pencil로만' 설정이면 손가락은 스크롤. 두 손가락 핀치는 앱이 처리 */
+body.tool-hl .page,body.tool-ul .page,body.tool-st .page{touch-action:none;-webkit-touch-callout:none}
+body.penonly.tool-hl .page,body.penonly.tool-ul .page,body.penonly.tool-st .page{touch-action:pan-x pan-y}

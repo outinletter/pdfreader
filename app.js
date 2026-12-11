@@ -1,4 +1,10 @@
 import * as pdfjsLib from './lib/pdf.min.mjs';
+if (typeof ReadableStream !== 'undefined' && !ReadableStream.prototype[Symbol.asyncIterator]) {
+  ReadableStream.prototype[Symbol.asyncIterator] = async function* () {
+    const rd = this.getReader();
+    try { for (;;) { const { done, value } = await rd.read(); if (done) return; yield value; } } finally { rd.releaseLock(); }
+  };
+}
 pdfjsLib.GlobalWorkerOptions.workerSrc = new URL('./lib/pdf.worker.min.mjs', import.meta.url).href;
 
 /* ---------- helpers ---------- */
@@ -1322,20 +1328,15 @@ const applyEdge = () => document.body.classList.toggle('edge', S.edge);
 applyEdge();
 
 // 터치: 좌우 쓸기로 쪽 넘김, 두 손가락 핀치로 확대/축소
-const touches = new Map(); let pinch = null, swipe = null;
+const touches = new Map(); let swipe = null;
 viewer().addEventListener('pointerdown', e => {
   if (e.pointerType !== 'touch' || !S.doc) return;
   touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
-  if (touches.size === 2) { const [a, b] = [...touches.values()]; pinch = { d0: Math.hypot(a.x - b.x, a.y - b.y) || 1, r: 1 }; swipe = null; }
+  if (touches.size > 1) swipe = null;
   else if (touches.size === 1) swipe = { x: e.clientX, y: e.clientY };
-});
-viewer().addEventListener('pointermove', e => {
-  const t = touches.get(e.pointerId); if (!t) return; t.x = e.clientX; t.y = e.clientY;
-  if (pinch && touches.size === 2 && S.el && !S.tool) { const [a, b] = [...touches.values()]; pinch.r = clamp(Math.hypot(a.x - b.x, a.y - b.y) / pinch.d0, 0.3, 4); S.el.style.transformOrigin = '50% 0'; S.el.style.transform = `scale(${pinch.r})`; }
 });
 const endTouch = e => {
   if (!touches.has(e.pointerId)) return; touches.delete(e.pointerId);
-  if (pinch && touches.size < 2) { const r = pinch.r; pinch = null; swipe = null; if (S.el) S.el.style.transform = ''; if (Math.abs(r - 1) > 0.04) setScale(S.scale * r, null); return; }
   if (swipe && touches.size === 0 && e.type === 'pointerup') {
     const dx = e.clientX - swipe.x, dy = e.clientY - swipe.y, v = viewer(); swipe = null;
     if (isPaged() && !S.tool && !getSelection().toString() && Math.abs(dx) > 70 && Math.abs(dy) < 50 && Math.abs(dx) > Math.abs(dy) * 2 && v.scrollWidth <= v.clientWidth + 2)
@@ -1343,6 +1344,83 @@ const endTouch = e => {
   }
 };
 viewer().addEventListener('pointerup', endTouch); viewer().addEventListener('pointercancel', endTouch);
+
+/* 두 손가락 핀치 확대·축소(도구가 켜져 있어도 동작). 두 손가락을 함께 끌면 화면 이동 */
+let pinch = null;
+const fingers = e => [...e.touches].filter(t => t.touchType !== 'stylus');
+const pinchState = ([p, q]) => ({ d: Math.hypot(p.clientX - q.clientX, p.clientY - q.clientY) || 1, x: (p.clientX + q.clientX) / 2, y: (p.clientY + q.clientY) / 2 });
+viewer().addEventListener('touchstart', e => {
+  const f = fingers(e); if (f.length !== 2 || !S.el || !S.doc) return;
+  e.preventDefault(); swipe = null; textDrag = null; getSelection().removeAllRanges();
+  if (ink) { ink.path.remove(); ink = null; }
+  const m = pinchState(f), pg = S.pages.find(p => { const r = p.div.getBoundingClientRect(); return r.width && m.y >= r.top && m.y <= r.bottom && m.x >= r.left && m.x <= r.right; }) || S.pages[S.cur - 1];
+  const pr = pg.div.getBoundingClientRect(), er = S.el.getBoundingClientRect();
+  S.el.style.transformOrigin = `${m.x - er.left}px ${m.y - er.top}px`;
+  pinch = { d0: m.d, r: 1, x: m.x, y: m.y, pg, fx: (m.x - pr.left) / pr.width, fy: (m.y - pr.top) / pr.height };
+}, { passive: false });
+viewer().addEventListener('touchmove', e => {
+  const f = fingers(e); if (!pinch || f.length !== 2) return;
+  e.preventDefault();
+  const m = pinchState(f), g = pinch;
+  // 처음 움직임으로 확대(벌리기)인지 이동(함께 끌기)인지 정한다
+  if (!g.mode) { if (Math.abs(m.d - g.d0) > 30) g.mode = 'zoom'; else if (Math.hypot(m.x - g.x, m.y - g.y) > 16) g.mode = 'pan'; else return; g.lx = m.x; g.ly = m.y; }
+  if (g.mode === 'pan') { const v = viewer(); v.scrollLeft -= m.x - g.lx; v.scrollTop -= m.y - g.ly; g.lx = m.x; g.ly = m.y; }
+  else {
+    g.r = clamp(m.d / g.d0, 0.25 / S.scale, 5 / S.scale);
+    S.el.style.transform = `translate(${m.x - g.x}px, ${m.y - g.y}px) scale(${g.r})`;
+  }
+  g.mx = m.x; g.my = m.y;
+}, { passive: false });
+const endPinch = e => {
+  if (!pinch || fingers(e).length >= 2) return;
+  const g = pinch; pinch = null; S.el.style.transform = ''; S.el.style.transformOrigin = '';
+  const v = viewer();
+  if (g.mode === 'pan') { // 쪽 단위 보기: 두 손가락 쓸기로 쪽 넘김(그 방향으로 더 스크롤할 곳이 없을 때)
+    if (!isPaged()) return;
+    const dx = g.mx - g.x, dy = g.my - g.y;
+    if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) && (dx < 0 ? v.scrollLeft + v.clientWidth >= v.scrollWidth - 4 : v.scrollLeft <= 4)) turn((dx < 0 ? 1 : -1) * (rtlActive() ? -1 : 1));
+    else if (Math.abs(dy) > 70 && Math.abs(dy) > Math.abs(dx) && (dy < 0 ? v.scrollTop + v.clientHeight >= v.scrollHeight - 4 : v.scrollTop <= 4)) turn(dy < 0 ? 1 : -1);
+    return;
+  }
+  if (g.mode !== 'zoom') return;
+  setScale(S.scale * g.r, null);
+  const pr = g.pg.div.getBoundingClientRect();
+  v.scrollLeft += pr.left + g.fx * pr.width - g.mx; v.scrollTop += pr.top + g.fy * pr.height - g.my;
+};
+viewer().addEventListener('touchend', endPinch); viewer().addEventListener('touchcancel', endPinch);
+viewer().addEventListener('gesturestart', e => e.preventDefault());
+
+/* 펜슬·손가락으로 끌면 글자를 골라 형광펜/밑줄/취소선 적용 (iPad는 끌기가 스크롤이 되어 직접 처리) */
+let textDrag = null;
+function caretAt(x, y) {
+  let node, offset;
+  if (document.caretRangeFromPoint) { const r = document.caretRangeFromPoint(x, y); if (r) { node = r.startContainer; offset = r.startOffset; } }
+  else { const c = document.caretPositionFromPoint?.(x, y); if (c) { node = c.offsetNode; offset = c.offset; } }
+  if (!node || node.nodeType !== 3 || !node.parentElement.closest('.textLayer')) return null;
+  const b = node.parentElement.getBoundingClientRect(), pad = 12;
+  return x < b.left - pad || x > b.right + pad || y < b.top - pad || y > b.bottom + pad ? null : { node, offset };
+}
+$('#pages').addEventListener('pointerdown', e => {
+  if (e.pointerType === 'mouse' || !TEXT_TOOLS.includes(S.tool) || textDrag || !e.isPrimary && e.pointerType === 'touch') return;
+  if (e.pointerType === 'touch' && S.penOnly) return;
+  const page = e.target.closest('.page'); if (!page) return;
+  textDrag = { id: e.pointerId, start: caretAt(e.clientX, e.clientY), moved: false, page };
+  getSelection().removeAllRanges();
+});
+$('#pages').addEventListener('pointermove', e => {
+  const d = textDrag; if (!d || e.pointerId !== d.id) return;
+  const c = caretAt(e.clientX, e.clientY); if (!c) return;
+  if (!d.start) { d.start = c; return; }
+  d.moved = true; getSelection().setBaseAndExtent(d.start.node, d.start.offset, c.node, c.offset);
+});
+$('#pages').addEventListener('pointerup', e => {
+  const d = textDrag; if (!d || e.pointerId !== d.id) return; textDrag = null;
+  if (d.moved && selectionInfo()) makeTextAnns(S.tool, S.color);
+  else if (!d.page.querySelector('.textLayer span')) toast('이 쪽에는 선택할 수 있는 글자가 없습니다 (스캔·그림 문서). 펜으로 표시하세요');
+});
+$('#pages').addEventListener('pointercancel', () => { textDrag = null; });
+// 펜슬이 글자 도구일 때 화면을 스크롤하지 않게
+for (const t of ['touchstart', 'touchmove']) $('#pages').addEventListener(t, e => { if (TEXT_TOOLS.includes(S.tool) && [...e.changedTouches].some(x => x.touchType === 'stylus')) e.preventDefault(); }, { passive: false });
 
 function toggleFullscreen() { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.().catch(() => toast('전체 화면을 지원하지 않는 환경입니다')); }
 function buildVMenu() {
