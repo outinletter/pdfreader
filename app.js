@@ -1559,6 +1559,9 @@ function syncToolbar() {
     b.classList.toggle('on', on); b.setAttribute('aria-pressed', on);
   }
   $('#btnColor .cdot').style.background = S.color;
+  // 빠른 색에 있는 색을 쓰는 중이면 옆 버튼은 '모든 색·설정' 모양으로
+  $('#btnColor').classList.toggle('wheel', [0, 1, 2, 5].some(i => COLORS[i] === S.color));
+  $$('#quick .swatch').forEach(q => { const on = q.dataset.c === S.color; q.classList.toggle('on', on); q.setAttribute('aria-pressed', on); });
   $('#btnViewMode').innerHTML = iconSvg({ hscroll: 'vH', single: 'vOne', spread: 'vTwo' }[S.view] || 'vScroll');
 }
 for (const [g, G] of Object.entries(GROUPS)) {
@@ -1566,8 +1569,10 @@ for (const [g, G] of Object.entries(GROUPS)) {
   b.addEventListener('pointerdown', () => { long = false; timer = setTimeout(() => { long = true; openTPop(G.pop, b); }, 450); });
   for (const t of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(t, () => clearTimeout(timer));
   b.addEventListener('contextmenu', e => { e.preventDefault(); clearTimeout(timer); if ($(G.pop).hidden) openTPop(G.pop, b); long = true; });
-  b.addEventListener('click', () => { if (long) { long = false; return; } closePops(); setTool(G.last); });
+  // 처음 누르면 도구 선택, 선택된 상태에서 다시 누르면 종류 선택(같은 것을 고르면 끔)
+  b.addEventListener('click', () => { if (long) { long = false; return; } if (G.tools.includes(S.tool)) openTPop(G.pop, b); else { closePops(); setTool(G.last); } });
 }
+$('#quick').append(...[0, 1, 2, 5].map(i => { const c = COLORS[i], q = el('button', { class: 'swatch', 'aria-label': ['노랑', '초록', '파랑', '분홍', '주황', '빨강'][i], onclick: () => { $$('#colors .swatch')[i].click(); syncToolbar(); } }); q.dataset.c = c; q.style.background = c; return q; }));
 $('#btnColor').onclick = e => openTPop('#popColor', e.currentTarget);
 $('#btnViewMode').onclick = e => openTPop('#popView', e.currentTarget);
 for (const sel of ['#popMark', '#popShape']) $(sel).addEventListener('click', e => { if (e.target.closest('.tool')) { closePops(); syncToolbar(); } });

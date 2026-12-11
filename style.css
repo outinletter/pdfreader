@@ -596,3 +596,16 @@ body.penonly.tool-hl .page,body.penonly.tool-ul .page,body.penonly.tool-st .page
 .tpop .zrow{display:flex;align-items:center;justify-content:center;gap:6px}
 .tpop .zrow .ib{display:inline-grid;min-width:44px;min-height:44px}
 @media (max-width:719px){#row1{grid-template-columns:auto auto;grid-template-areas:"l r" "c c";justify-content:space-between}.zl{grid-area:l}.zr{grid-area:r}#toolrow{grid-area:c}}
+
+/* 화면 폭에 따라: 넓으면 도구를 모두 펼치고, 좁으면 묶음 버튼 */
+#toolrow .w,#quick{display:none}
+#quick{align-items:center}
+#quick .swatch{width:44px;height:44px;min-width:44px;min-height:44px;padding:0;margin:0;border:11px solid transparent;border-radius:50%;background-clip:padding-box !important;box-shadow:none;transform:none}
+#quick .swatch.on{box-shadow:none;outline:2px solid var(--acc);outline-offset:-8px}
+@media (min-width:900px){#quick{display:inline-flex}}
+@media (min-width:1130px){#toolrow .w{display:inline-grid}#toolrow .grpbtn.n{display:none}}
+/* 쪽 번호: 입력칸과 전체 쪽수를 한 캡슐로 */
+.pagebox{height:36px;padding:0 10px 0 2px;border:1px solid var(--line);border-radius:9px;gap:2px;margin-right:4px}
+.pagebox #pageIn{width:40px;min-width:0;min-height:32px;height:32px;border:0;background:transparent;text-align:right;padding:0 2px;margin:0}
+.pagebox #pageTot{margin:0;min-width:0;padding:0}
+@media (min-width:900px){#btnColor.wheel .cdot{background:conic-gradient(#ff3b30,#ff9f43,#ffd400,#7ee081,#6cb6ff,#b58cff,#ff8fb1,#ff3b30) !important}}
