@@ -669,3 +669,4 @@ body.searching #row3{position:absolute;top:calc(100% + 6px);right:8px;width:min(
 /* 누른 북마크만 굵게 */
 #p-bms .tree .item .lbl b{font-weight:400}
 #p-bms .tree .item.sel .lbl b{font-weight:800}
+@media (min-width:1130px) and (max-width:1279px){#quick .swatch{width:38px;min-width:38px;height:38px;min-height:38px;border-width:8px}#quick .swatch.on{outline-offset:-6px}#toolrow .tool,#btnColor,#toolrow #btnUndo,#toolrow #btnRedo{min-width:42px}#row1 .vsep{margin:0 3px}}

@@ -1481,8 +1481,8 @@ function buildVMenu() {
   m.replaceChildren(
     head('보기 방식'),
     it('2쪽 연속 스크롤 (나란히)', S.view === 'grid2', () => setView('grid2')),
-    it('두 쪽 보기: 첫 쪽(표지)을 단독으로 (1 / 2·3 …)', S.cover, () => { if (!S.doc) return; S.cover = !S.cover; S.meta.cover = S.cover; saveMeta(); if (S.view === 'spread') relayoutKeep(); }, 'menuitemcheckbox'),
     head('두 쪽 보기 옵션'),
+    it('첫 쪽(표지)을 단독으로', S.cover, () => { if (!S.doc) return; S.cover = !S.cover; S.meta.cover = S.cover; saveMeta(); if (S.view === 'spread') relayoutKeep(); }, 'menuitemcheckbox'),
     it('오른쪽에서 왼쪽으로 (우철 제본)', S.rtl, () => { if (!has) return; S.rtl = !S.rtl; S.meta.rtl = S.rtl; saveMeta(); applyView(); }, 'menuitemcheckbox'),
     head('쪽 넘김'),
     it('왼쪽·오른쪽 모서리를 눌러 넘기기', S.edge, () => { S.edge = !S.edge; localStorage.edge = S.edge ? '1' : '0'; applyEdge(); }, 'menuitemcheckbox'),
@@ -1495,7 +1495,6 @@ function buildVMenu() {
     act('시계 방향으로 회전', () => $('#btnRot').click()),
     act('전체 화면 (F)', toggleFullscreen),
     head('문서'),
-    act('PDF 저장 (주석 포함)', () => $('#btnSave').click()),
     act('문서 정보', showInfo),
   );
   m.hidden = false;
@@ -1623,7 +1622,7 @@ let edgeTap = null, edgeTurned = -1000;
 // window 캡처 단계: 열린 팝오버가 닫히기 전에 상태를 확인
 window.addEventListener('pointerdown', e => {
   edgeTap = null;
-  if (e.pointerType === 'mouse' || !e.isPrimary || S.tool || !S.doc || !viewer().contains(e.target)) return;
+  if (e.pointerType === 'mouse' || !e.isPrimary || !S.edge || S.tool || !S.doc || !viewer().contains(e.target)) return;
   if (e.target.closest('a,button,input,select,textarea,.note,.cmt') || $('.tpop:not([hidden])') || !$('#selbar').hidden || String(getSelection())) return;
   edgeTap = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now() };
 }, true);

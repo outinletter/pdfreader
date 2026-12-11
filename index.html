@@ -14,7 +14,7 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="stylesheet" href="lib/pdf_viewer.css">
-<link rel="stylesheet" href="style.css?v=19">
+<link rel="stylesheet" href="style.css?v=20">
 </head>
 <body>
 <div id="edgeCap" aria-hidden="true"></div>
@@ -24,6 +24,7 @@
       <button id="btnSide" class="ib" aria-label="사이드바 열기/닫기" title="사이드바 (Ctrl+\)"><i data-icon="panel"></i></button>
       <span class="vsep" aria-hidden="true"></span>
       <button id="btnOpen" class="ib" aria-label="PDF 열기" title="PDF 열기 (Ctrl+O)"><i data-icon="folder"></i></button>
+      <button id="btnSave2" class="ib" aria-label="주석 포함 PDF 저장" title="주석 포함 PDF 저장"><i data-icon="save"></i></button>
       <input id="fileIn" class="sr-only" type="file" accept="application/pdf,.pdf" multiple tabindex="-1" aria-hidden="true">
       <span id="docTitle" class="title"></span>
     </div>
@@ -78,7 +79,7 @@
         <button class="ib" data-view="single" aria-label="한 쪽 보기" title="한 쪽 보기"><i data-icon="vOne"></i></button>
         <button class="ib" data-view="spread" aria-label="두 쪽 보기" title="두 쪽 보기"><i data-icon="vTwo"></i></button>
       </div><div class="zrow"><button id="btnZoomOut" class="ib zoomb" aria-label="축소" title="축소 (Ctrl+-)"><i data-icon="minus"></i></button><select id="zoomSel" aria-label="확대 비율"></select><button id="btnZoomIn" class="ib zoomb" aria-label="확대" title="확대 (Ctrl++)"><i data-icon="plus"></i></button></div></div>
-  <div hidden><button id="btnPrev" class="ib" aria-label="이전 쪽"><i data-icon="chevD" style="transform:rotate(180deg)"></i></button><button id="btnNext" class="ib" aria-label="다음 쪽"><i data-icon="chevD"></i></button><button id="btnSave2" class="ib" aria-label="주석 포함 PDF 저장" title="주석 포함 PDF 저장"><i data-icon="save"></i></button><button id="btnTools" class="ib" aria-label="주석 도구 열기/닫기" aria-expanded="false" title="주석 도구 보이기/숨기기"><i data-icon="pencil"></i></button></div>
+  <div hidden><button id="btnPrev" class="ib" aria-label="이전 쪽"><i data-icon="chevD" style="transform:rotate(180deg)"></i></button><button id="btnNext" class="ib" aria-label="다음 쪽"><i data-icon="chevD"></i></button><button id="btnTools" class="ib" aria-label="주석 도구 열기/닫기" aria-expanded="false" title="주석 도구 보이기/숨기기"><i data-icon="pencil"></i></button></div>
   <div class="row" id="row3" role="search">
     <div class="sfield"><i data-icon="search"></i><input id="searchIn" type="search" placeholder="문서에서 검색" aria-label="문서 내 검색" enterkeyhint="search"><span id="searchCnt" aria-live="polite"></span></div>
     <button id="btnSPrev" class="ib" aria-label="이전 결과" title="이전 결과 (Shift+Enter)"><i data-icon="chevD" style="transform:rotate(180deg)"></i></button>
@@ -151,6 +152,6 @@ addEventListener('load', function () { setTimeout(function () {
     : '새로고침(Ctrl+Shift+R)하거나 사이트 데이터를 지운 뒤 다시 시도하세요. 구형 브라우저에서는 지원되지 않을 수 있습니다.') + '</div>');
 }, 2500); });
 </script>
-<script type="module" src="app.js?v=19"></script>
+<script type="module" src="app.js?v=20"></script>
 </body>
 </html>
