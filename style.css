@@ -645,7 +645,7 @@ body.searching #row3{position:absolute;top:calc(100% + 6px);right:8px;width:min(
 #p-bms .bmhead{display:flex;gap:8px;padding:8px;flex:none}
 #p-bms .bmhead .autobm{flex:1 1 auto;width:auto;min-width:0;margin:0}
 #p-bms .bmhead .bmplus{flex:none;display:grid;place-items:center;width:44px;min-width:44px;height:44px;padding:0;border:1px solid var(--line);border-radius:10px;color:var(--acc)}
-#p-bms .tree li>.item{border-bottom:1px solid var(--line);border-radius:0 !important}
+#p-bms .tree>ul>li{border-bottom:1px solid var(--line)}
 
 /* 문서를 탭할 때 음영(탭 하이라이트) 표시 없음 */
 #viewer,#viewer *{-webkit-tap-highlight-color:transparent}
