@@ -493,7 +493,7 @@ body.tools #row2{justify-content:center;gap:10px}
 #p-bms .item .caret{order:2;width:32px;height:32px;display:grid;place-items:center;border-radius:8px;flex:none}
 #p-bms .item .caret .ic{width:18px;height:18px}
 #p-bms .item .caret.closed .ic{transform:rotate(-90deg)}
-#p-bms .tree ul ul{margin:0 0 4px 14px;padding-left:0;border-left:1px solid var(--line)}
+#p-bms .tree ul ul{margin:0 0 4px 14px;padding-left:0;border-left:0}
 #p-bms .tree ul ul .item{min-height:38px;padding:0 6px 0 18px;margin-left:0}
 #p-bms .tree ul ul .item .lbl{min-height:38px}
 #p-bms .tree ul ul .item .lbl b{font-size:13px;font-weight:400}
