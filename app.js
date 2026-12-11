@@ -1435,3 +1435,13 @@ $('#pages').addEventListener('pointerup', e => {
   else lastTap = { t, x: e.clientX, y: e.clientY };
 });
 window.__pdfreaderStarted = true;
+
+/* iOS의 Chrome 등으로 열린 경우(공유받은 링크): Safari로 여는 안내 */
+if (/CriOS|FxiOS|EdgiOS/.test(navigator.userAgent) && !sessionStorage.getItem('noSafariTip')) {
+  const bar = el('div', { id: 'safariTip', role: 'status' },
+    el('span', { text: '홈 화면 앱으로 쓰려면 Safari에서 여세요.' }),
+    el('a', { href: 'x-safari-' + location.href, text: 'Safari로 열기' }),
+    el('button', { text: '주소 복사', onclick: async () => { try { await navigator.clipboard.writeText(location.href); toast('주소를 복사했습니다. Safari 주소창에 붙여 넣으세요'); } catch { toast('복사하지 못했습니다: ' + location.href); } } }),
+    el('button', { 'aria-label': '안내 닫기', text: '✕', onclick: () => { sessionStorage.setItem('noSafariTip', '1'); bar.remove(); } }));
+  document.body.prepend(bar);
+}

@@ -541,3 +541,8 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
 .tool.on{background:var(--acc);color:#fff}
 .tool.on[data-tool="hl"] .ic path:last-child{stroke:#ffe066}
 .tool[data-tool="eraser"] .ic{stroke-width:1.8}
+
+/* Safari로 열기 안내 */
+#safariTip{flex:none;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:4px 12px;background:var(--sel);font-size:14px}
+#safariTip span{flex:1 1 200px}
+#safariTip a,#safariTip button{min-height:44px;min-width:44px;display:inline-flex;align-items:center;justify-content:center;padding:0 12px;color:var(--acc);font-weight:600;text-decoration:none;background:none;border:0;border-radius:8px;font-size:14px}
