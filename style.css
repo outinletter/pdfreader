@@ -650,3 +650,10 @@ body.searching #row3{position:absolute;top:calc(100% + 6px);right:8px;width:min(
 /* 문서를 탭할 때 음영(탭 하이라이트) 표시 없음 */
 #viewer,#viewer *{-webkit-tap-highlight-color:transparent}
 #viewer:focus{outline:none}
+
+/* 낮은 버튼(보이는 높이 32), 터치 영역은 위아래로 넓혀 44 유지 */
+#p-bms .bmhead{padding:6px 8px}
+#p-bms .bmhead .autobm,#p-bms .bmhead .bmplus{position:relative;height:32px;min-height:32px;border-radius:8px}
+#p-bms .bmhead .autobm{font-size:13px}
+#p-bms .bmhead .bmplus{width:38px;min-width:38px}
+#p-bms .bmhead button::after{content:"";position:absolute;left:0;right:0;top:-6px;bottom:-6px}
