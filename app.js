@@ -33,7 +33,7 @@ const ICONS = {
   search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14z M20 20l-4-4',
   pencil: 'M4 20l1-4L16 5l3 3L8 19z M14 7l3 3',
   more: 'M5 12h.01 M12 12h.01 M19 12h.01',
-  hl: '<path d="M15.5 3.5l5 5-8 8-5-5z"/><path d="M7.5 11.5L5 19l7.5-2.5"/><path d="M3 21.5h18" stroke="#f5c400" stroke-width="3.4"/>', ul: 'M7 4v7a5 5 0 0 0 10 0V4 M5 21h14',
+  hl: '<rect x="7" y="2" width="10" height="10" rx="1.8"/><path d="M8.5 12h7l-1.6 3.8h-3.8z"/><path d="M10.4 16h3.4v1.6l-3.4 1.8z" fill="#f5c400" stroke="#f5c400" stroke-width="1.4"/><path d="M3.5 22h17" stroke="#f5c400" stroke-width="3.2"/>', ul: 'M7 4v7a5 5 0 0 0 10 0V4 M5 21h14',
   st: 'M4 12h16 M8 7c1-2 3-3 5-3 3 0 4 1.5 4 3 M7 17c1 2 3 3 5 3 3 0 5-1.5 5-3.5',
   note: 'M4 5h16v11H10l-4 4v-4H4z', rect: 'M4 6h16v12H4z', ellipse: 'M3 12a9 6 0 1 0 18 0 9 6 0 1 0-18 0',
   arrow: 'M5 19L19 5 M10 5h9v9', line: 'M5 19L19 5', thumbs: 'M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z', bookmark: 'M6 3h12v18l-6-4-6 4z', autobm: 'M5 3h10v18l-5-4-5 4z M18 6v6 M15 9h6', outline: 'M4 6h16 M4 12h10 M4 18h13', library: 'M4 4h4v16H4z M10 4h4v16h-4z M16 5l4 1-3.5 14-4-1z', folder: 'M3 6h6l2 2h10v11H3z', save: 'M12 4v11 M7 11l5 5 5-5 M5 20h14', vScroll: 'M3.5 3h7l4 4v14h-11z M10.5 3v4h4 M19.5 8v8 M17.5 10l2-2 2 2 M17.5 14l2 2 2-2', vH: 'M6.5 3h7l4 4v10h-11z M13.5 3v4h4 M3 20h18 M5.5 18l-2.5 2 2.5 2 M18.5 18l2.5 2-2.5 2', vOne: 'M6.5 3h7l4 4v14h-11z M13.5 3v4h4', vTwo: 'M2 3h6.5l3 3v15H2z M8.5 3v3h3 M12.5 3h6.5l3 3v15h-9.5z M19 3v3h3', undo: 'M9 14L4 9l5-5 M4 9h10a6 6 0 0 1 0 12h-3', redo: 'M15 14l5-5-5-5 M20 9H10a6 6 0 0 0 0 12h3', eraser: 'M3.5 14.5l8-8.5a1.6 1.6 0 0 1 2.2 0l5.3 5.3a1.6 1.6 0 0 1 0 2.2L12 20H7.6z M8.3 10.2l6.3 6.3 M12 20h8.5',
@@ -1414,7 +1414,7 @@ $('#pages').addEventListener('pointerdown', e => {
   if (e.pointerType === 'mouse' || !TEXT_TOOLS.includes(S.tool) || textDrag || !e.isPrimary && e.pointerType === 'touch') return;
   if (e.pointerType === 'touch' && S.penOnly) return;
   const page = e.target.closest('.page'); if (!page) return;
-  textDrag = { id: e.pointerId, start: caretAt(e.clientX, e.clientY), moved: false, page };
+  textDrag = { id: e.pointerId, start: caretAt(e.clientX, e.clientY), moved: false, page, sl: viewer().scrollLeft, st: viewer().scrollTop };
   getSelection().removeAllRanges();
 });
 $('#pages').addEventListener('pointermove', e => {
@@ -1422,6 +1422,7 @@ $('#pages').addEventListener('pointermove', e => {
   const c = caretAt(e.clientX, e.clientY); if (!c) return;
   if (!d.start) { d.start = c; return; }
   d.moved = true; getSelection().setBaseAndExtent(d.start.node, d.start.offset, c.node, c.offset);
+  holdPage();
 });
 $('#pages').addEventListener('pointerup', e => {
   const d = textDrag; if (!d || e.pointerId !== d.id) return; textDrag = null;
@@ -1429,8 +1430,14 @@ $('#pages').addEventListener('pointerup', e => {
   else if (!d.page.querySelector('.textLayer span')) toast('이 쪽에는 선택할 수 있는 글자가 없습니다 (스캔·그림 문서). 펜으로 표시하세요');
 });
 $('#pages').addEventListener('pointercancel', () => { textDrag = null; });
-// 펜슬이 글자 도구일 때 화면을 스크롤하지 않게
-for (const t of ['touchstart', 'touchmove']) $('#pages').addEventListener(t, e => { if (TEXT_TOOLS.includes(S.tool) && [...e.changedTouches].some(x => x.touchType === 'stylus')) e.preventDefault(); }, { passive: false });
+// 글자를 고르는 동안 쪽이 움직이지 않게: 끌기 스크롤 차단 + 선택에 따른 자동 스크롤 되돌리기 (탭은 그대로 동작)
+const holdPage = () => { const d = textDrag, v = viewer(); if (!d) return; if (v.scrollLeft !== d.sl) v.scrollLeft = d.sl; if (v.scrollTop !== d.st) v.scrollTop = d.st; };
+viewer().addEventListener('scroll', holdPage);
+$('#pages').addEventListener('touchmove', e => {
+  if (!TEXT_TOOLS.includes(S.tool) || fingers(e).length > 1) return;
+  if (S.penOnly && ![...e.changedTouches].some(x => x.touchType === 'stylus')) return;
+  if (e.cancelable) e.preventDefault();
+}, { passive: false });
 
 function toggleFullscreen() { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.().catch(() => toast('전체 화면을 지원하지 않는 환경입니다')); }
 function buildVMenu() {
