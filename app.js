@@ -980,10 +980,11 @@ function renderBms() {
   if (!S.doc) { root.append(el('div', { class: 'hint', text: '문서를 열면 북마크를 만들 수 있습니다.' })); return; }
   const auto = el('button', { class: 'autobm', title: '비행 패키지 섹션(CFP PLAN, WEATHER BRIEFING, NOTAM …)을 찾아 북마크를 만듭니다', onclick: autoBookmarks });
   auto.innerHTML = iconSvg('autobm') + '<span>자동 북마크 생성</span>';
-  root.append(auto);
-  root.append(el('div', { class: 'bar2 bmbar' }, el('button', { text: '＋ 현재 쪽 북마크', onclick: () => { const ex = S.meta.bms.find(b => b.type === 'bm' && b.page === S.cur); if (ex) { toast('이미 북마크된 쪽입니다'); startRename(ex.id); } else addBm(); } })));
+  const plus = el('button', { class: 'bmplus', 'aria-label': '현재 쪽 북마크', title: '현재 쪽 북마크 (Ctrl+B)', onclick: () => { const ex = S.meta.bms.find(b => b.type === 'bm' && b.page === S.cur); if (ex) { toast('이미 북마크된 쪽입니다'); startRename(ex.id); } else addBm(); } });
+  plus.innerHTML = iconSvg('plus');
+  root.append(el('div', { class: 'bmhead' }, auto, plus));
   const bms = S.meta.bms;
-  if (!bms.length) root.append(el('div', { class: 'hint', text: '북마크가 없습니다. 위 버튼으로 자동 생성하거나 현재 쪽을 추가하세요. 항목을 끌면 순서를 바꿀 수 있습니다.' }));
+  if (!bms.length) root.append(el('div', { class: 'hint', text: '북마크가 없습니다. 위 버튼으로 자동 생성하거나, + 로 현재 쪽을 추가하세요. 항목을 끌면 순서를 바꿀 수 있습니다.' }));
   const build = pid => {
     const ul = el('ul');
     for (const b of bms.filter(x => (x.parent || null) === pid)) {
