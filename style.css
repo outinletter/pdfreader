@@ -546,3 +546,12 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
 #safariTip{flex:none;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:4px 12px;background:var(--sel);font-size:14px}
 #safariTip span{flex:1 1 200px}
 #safariTip a,#safariTip button{min-height:44px;min-width:44px;display:inline-flex;align-items:center;justify-content:center;padding:0 12px;color:var(--acc);font-weight:600;text-decoration:none;background:none;border:0;border-radius:8px;font-size:14px}
+
+/* iPadOS 홈 화면 앱의 위쪽 가장자리 흐림 방지: 맨 위에 불투명한 고정 띠가 있으면 WebKit이 흐림을 걸지 않는다 */
+#edgeCap{display:none}
+@supports (-webkit-touch-callout:none){
+  @media (display-mode:standalone){
+    #edgeCap{display:block;position:fixed;top:0;left:0;right:0;height:calc(env(safe-area-inset-top) + 12px);background-color:var(--bg);z-index:100}
+    body{padding-top:calc(env(safe-area-inset-top) + 12px)}
+  }
+}
