@@ -657,3 +657,6 @@ body.searching #row3{position:absolute;top:calc(100% + 6px);right:8px;width:min(
 #p-bms .bmhead .autobm{font-size:13px}
 #p-bms .bmhead .bmplus{width:38px;min-width:38px}
 #p-bms .bmhead button::after{content:"";position:absolute;left:0;right:0;top:-6px;bottom:-6px}
+
+/* 자동 북마크 생성: 파스텔 하늘색 바탕 (글자는 대비를 위해 진하게, 다크 모드 자동) */
+#p-bms .bmhead .autobm{background:color-mix(in srgb,#8fbcff 38%,var(--panel));color:color-mix(in srgb,var(--acc) 60%,var(--fg))}
