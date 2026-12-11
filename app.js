@@ -270,7 +270,7 @@ async function renderPage(p) {
 
 /* ---------- navigation / zoom ---------- */
 const viewer = () => $('#viewer');
-function gotoPage(n, yPdf = null, instant = false) {
+function gotoPage(n, yPdf = null, instant = false, toTop = false) {
   const p = S.pages[clamp(n, 1, S.pages.length) - 1]; if (!p) return;
   const paged = isPaged(), keep = paged && !!S.turnDir && yPdf == null; // 쪽 넘김이면 스크롤 위치(정렬)도 유지
   if (paged) {
@@ -280,8 +280,8 @@ function gotoPage(n, yPdf = null, instant = false) {
   }
   let off = 0;
   if (yPdf != null) off = Math.max(0, p.vp.convertToViewportPoint(0, yPdf)[1] - 16);
-  // 쪽 단위·가로 보기: 아래쪽 글자도 화면 맨 위까지 올릴 수 있게 여유 공간(다른 이동 때 해제)
-  S.el.style.paddingBottom = off && (paged || S.view === 'hscroll') ? viewer().clientHeight + 'px' : '';
+  // 문서 끝·쪽 아래쪽도 화면 상단까지 올릴 수 있게 여유 공간(다른 이동 때 해제)
+  S.el.style.paddingBottom = toTop || (off && (paged || S.view === 'hscroll')) ? viewer().clientHeight + 'px' : '';
   if (S.view === 'hscroll') { viewer().scrollLeft = p.div.offsetLeft - 8; viewer().scrollTop = off; }
   else if (!keep) { viewer().scrollTop = paged && yPdf == null ? 0 : p.div.offsetTop - 8 + off; if (paged) viewer().scrollLeft = 0; }
   updateVisible(); setCur(p.num, true);
@@ -812,7 +812,7 @@ function addBm(parent = null) {
 /* 자동 북마크: TextHighlighter(pdf-engine.js)의 BOOKMARK_PATTERNS 방식 — 쪽 본문에서 섹션 제목을 찾아 첫 등장 쪽에 북마크를 만든다 */
 const AUTO_BM = [
   { label: 'CFP PLAN', pattern: /CFP\s+PLAN/i },
-  { label: 'REFILE POINT', pattern: /\bREFILE\s+FLT\s+PLAN\b/i, toText: true }, // toText: 누르면 그 글자 줄을 화면 맨 위로
+  { label: 'REFILE POINT', pattern: /\bREFILE\s+FLT\s+PLAN\b/i },
   { label: 'COPY OF ATS', pattern: /COPY\s+OF\s+ATS\s+FPL/i },
   { label: 'DISPATCH RELEASE INFORMATION', pattern: /DISPATCH\s+RELEASE\s+INFORMATION|DISPATCH\s+RELEASE\s+INFO/i },
   { label: 'EQUAL TIME POINT DATA', pattern: /EQUAL\s+TIME\s+POINT\s+DATA/i },
@@ -1104,15 +1104,24 @@ jsonIn.onchange = async () => {
 };
 
 /* ---------- search ---------- */
-// 북마크 이동: toText 섹션은 해당 글자가 있는 줄까지 스크롤
+// 북마크 이동: 제목에 해당하는 글자 줄(없으면 쪽 위)을 화면 상단에 약간의 여백을 두고 맞춘다
+function bmPattern(b) {
+  const rule = AUTO_BM.find(r => r.label === b.title); if (rule) return rule.pattern;
+  if (!b.parent) return null;
+  if (b.title === 'Vertical Cross-Section') return /VERTICAL\s+CROSS[\s-]*SECTION/i;
+  const m = /^(.*(?:DEP|DEST|ALTN|ERA|EDTO|REFILE|FIR)) ([A-Z]{3,4})$/.exec(b.title); // "[ERA] RKPC" 형식의 하위 북마크
+  return m ? new RegExp('\\[\\s*' + m[1].replace(/ /g, '\\s*') + '\\s*\\]\\s*' + m[2] + '\\b', 'i') : null;
+}
 async function goBm(b) {
-  const rule = AUTO_BM.find(r => r.toText && r.label === b.title);
-  if (!rule) { gotoPage(b.page); return; }
   const doc = S.doc, p = S.pages[b.page - 1]; if (!p) return;
-  const items = (await p.obj.getTextContent()).items; if (S.doc !== doc) return;
-  let text = ''; const ends = items.map(x => (text += x.str + (x.hasEOL ? ' ' : '')).length);
-  const m = rule.pattern.exec(text), it = m && items[ends.findIndex(n => n > m.index)];
-  gotoPage(b.page, it ? it.transform[5] + (it.height || 10) : null);
+  const re = bmPattern(b); let y = null;
+  if (re) {
+    const items = (await p.obj.getTextContent()).items; if (S.doc !== doc) return;
+    let text = ''; const ends = items.map(x => (text += x.str + (x.hasEOL ? ' ' : '')).length);
+    const m = re.exec(text), it = m && items[ends.findIndex(n => n > m.index)];
+    if (it) y = it.transform[5] + (it.height || 10);
+  }
+  gotoPage(b.page, y, false, true);
 }
 async function pageText(i) {
   if (S.texts[i] !== undefined) return S.texts[i];
