@@ -664,3 +664,5 @@ body.searching #row3{position:absolute;top:calc(100% + 6px);right:8px;width:min(
 /* 북마크 목록: 누르거나 선택돼도 배경색을 바꾸지 않음 (끌어 옮기기 표시는 유지) */
 #p-bms .tree .item,#p-bms .tree .item.act,#p-bms .tree .item:hover,#p-bms .tree .item:active,#p-bms .tree .item:focus-within,#p-bms .tree .item button,#p-bms .tree .item button:hover,#p-bms .tree .item button:active,#p-bms .tree .item button:focus{background:transparent !important}
 #p-bms .tree *{-webkit-tap-highlight-color:transparent}
+#p-bms .bmhead .autobm{gap:6px}
+#p-bms .bmhead .autobm .ic{stroke:currentColor;width:17px;height:17px}

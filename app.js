@@ -981,7 +981,7 @@ function renderBms() {
   const root = $('#p-bms'); root.replaceChildren();
   if (!S.doc) { root.append(el('div', { class: 'hint', text: '문서를 열면 북마크를 만들 수 있습니다.' })); return; }
   const auto = el('button', { class: 'autobm', title: '비행 패키지 섹션(CFP PLAN, WEATHER BRIEFING, NOTAM …)을 찾아 북마크를 만듭니다', onclick: autoBookmarks });
-  auto.textContent = '자동 북마크 생성';
+  auto.innerHTML = iconSvg('autobm') + '<span>자동 북마크</span>';
   const plus = el('button', { class: 'bmplus', 'aria-label': '현재 쪽 북마크', title: '현재 쪽 북마크 (Ctrl+B)', onclick: () => { const ex = S.meta.bms.find(b => b.type === 'bm' && b.page === S.cur); if (ex) { toast('이미 북마크된 쪽입니다'); startRename(ex.id); } else addBm(); } });
   plus.innerHTML = iconSvg('plus');
   root.append(el('div', { class: 'bmhead' }, auto, plus));
