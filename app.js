@@ -280,7 +280,9 @@ function gotoPage(n, yPdf = null, instant = false) {
   }
   let off = 0;
   if (yPdf != null) off = Math.max(0, p.vp.convertToViewportPoint(0, yPdf)[1] - 16);
-  if (S.view === 'hscroll') { viewer().scrollLeft = p.div.offsetLeft - 8; viewer().scrollTop = 0; }
+  // 쪽 단위·가로 보기: 아래쪽 글자도 화면 맨 위까지 올릴 수 있게 여유 공간(다른 이동 때 해제)
+  S.el.style.paddingBottom = off && (paged || S.view === 'hscroll') ? viewer().clientHeight + 'px' : '';
+  if (S.view === 'hscroll') { viewer().scrollLeft = p.div.offsetLeft - 8; viewer().scrollTop = off; }
   else if (!keep) { viewer().scrollTop = paged && yPdf == null ? 0 : p.div.offsetTop - 8 + off; if (paged) viewer().scrollLeft = 0; }
   updateVisible(); setCur(p.num, true);
 }
@@ -810,7 +812,7 @@ function addBm(parent = null) {
 /* 자동 북마크: TextHighlighter(pdf-engine.js)의 BOOKMARK_PATTERNS 방식 — 쪽 본문에서 섹션 제목을 찾아 첫 등장 쪽에 북마크를 만든다 */
 const AUTO_BM = [
   { label: 'CFP PLAN', pattern: /CFP\s+PLAN/i },
-  { label: 'REFILE POINT', pattern: /\bREFILE\s+FLT\s+PLAN\b/i },
+  { label: 'REFILE POINT', pattern: /\bREFILE\s+FLT\s+PLAN\b/i, toText: true }, // toText: 누르면 그 글자 줄을 화면 맨 위로
   { label: 'COPY OF ATS', pattern: /COPY\s+OF\s+ATS\s+FPL/i },
   { label: 'DISPATCH RELEASE INFORMATION', pattern: /DISPATCH\s+RELEASE\s+INFORMATION|DISPATCH\s+RELEASE\s+INFO/i },
   { label: 'EQUAL TIME POINT DATA', pattern: /EQUAL\s+TIME\s+POINT\s+DATA/i },
@@ -991,7 +993,7 @@ function renderBms() {
       const li = el('li'), row = el('div', { class: 'item' + (b.type === 'folder' ? ' isfolder' : ''), draggable: 'true', 'data-id': b.id });
       if (b.type === 'bm' && b.page === S.cur) row.classList.add('act');
       const kids = bms.filter(x => x.parent === b.id).length;
-      const lbl = el('button', { class: 'lbl', onclick: () => { if (b.type === 'folder') { b.open = !b.open; bmsChanged(); } else { gotoPage(b.page); if (kids) { b.open = !b.open; bmsChanged(); } } }, ondblclick: () => startRename(b.id) },
+      const lbl = el('button', { class: 'lbl', onclick: () => { if (b.type === 'folder') { b.open = !b.open; bmsChanged(); } else { goBm(b); if (kids) { b.open = !b.open; bmsChanged(); } } }, ondblclick: () => startRename(b.id) },
         el('b', { text: b.title || '(이름 없음)' }));
       row.append(lbl);
       if (kids || b.type === 'folder') {
@@ -1101,6 +1103,16 @@ jsonIn.onchange = async () => {
 };
 
 /* ---------- search ---------- */
+// 북마크 이동: toText 섹션은 해당 글자가 있는 줄까지 스크롤
+async function goBm(b) {
+  const rule = AUTO_BM.find(r => r.toText && r.label === b.title);
+  if (!rule) { gotoPage(b.page); return; }
+  const doc = S.doc, p = S.pages[b.page - 1]; if (!p) return;
+  const items = (await p.obj.getTextContent()).items; if (S.doc !== doc) return;
+  let text = ''; const ends = items.map(x => (text += x.str + (x.hasEOL ? ' ' : '')).length);
+  const m = rule.pattern.exec(text), it = m && items[ends.findIndex(n => n > m.index)];
+  gotoPage(b.page, it ? it.transform[5] + (it.height || 10) : null);
+}
 async function pageText(i) {
   if (S.texts[i] !== undefined) return S.texts[i];
   const tc = await S.pages[i].obj.getTextContent();
