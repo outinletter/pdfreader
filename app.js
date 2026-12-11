@@ -1592,7 +1592,7 @@ function edgeSide(x) { // 왼쪽 -1, 오른쪽 1, 가운데 0
   const r = viewer().getBoundingClientRect(), w = Math.max(64, r.width * 0.2);
   return x < r.left + w ? -1 : x > r.right - w ? 1 : 0;
 }
-let edgeTap = null;
+let edgeTap = null, edgeTurned = -1000;
 // window 캡처 단계: 열린 팝오버가 닫히기 전에 상태를 확인
 window.addEventListener('pointerdown', e => {
   edgeTap = null;
@@ -1605,5 +1605,7 @@ window.addEventListener('pointerup', e => {
   const d = edgeTap; edgeTap = null;
   if (!d || e.pointerId !== d.id || S.tool || performance.now() - d.t > 350 || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 10) return;
   const side = edgeSide(e.clientX);
-  if (side) turn(side * (rtlActive() ? -1 : 1));
+  if (side) { edgeTurned = performance.now(); turn(side * (rtlActive() ? -1 : 1)); }
 }, true);
+// 넘김 탭 뒤의 클릭·두 번 탭 글자 선택(파란 음영)을 막는다
+viewer().addEventListener('touchend', e => { if (performance.now() - edgeTurned < 100 && e.cancelable) e.preventDefault(); }, { passive: false });
