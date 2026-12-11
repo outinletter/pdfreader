@@ -555,3 +555,12 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
     body{padding-top:calc(env(safe-area-inset-top) + 12px)}
   }
 }
+
+/* 홈 화면 앱: 문서 탭이 있으면 탭 줄 자체를 맨 위에 고정해(흐림 방지 역할 겸함) 상태 막대와의 여백을 없앤다 */
+@supports (-webkit-touch-callout:none){
+  @media (display-mode:standalone){
+    body:not(.immersive):has(#tabbar:not([hidden])) #edgeCap{display:none}
+    body:not(.immersive):has(#tabbar:not([hidden])){padding-top:calc(env(safe-area-inset-top) + 34px)}
+    body:not(.immersive) #tabbar:not([hidden]){position:fixed;top:0;left:0;right:0;z-index:40;box-sizing:border-box;height:calc(env(safe-area-inset-top) + 34px);min-height:0;padding-top:env(safe-area-inset-top);background-color:var(--bg)}
+  }
+}
