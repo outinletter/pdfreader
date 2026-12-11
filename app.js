@@ -212,19 +212,20 @@ function fitIfNeeded() {
   const w = (v.clientWidth - 28) / sumW, h = (v.clientHeight - 28) / maxH;
   S.scale = clamp(S.view === 'hscroll' ? h : S.fit === 'width' ? w : Math.min(w, h), 0.25, 5);
 }
-function layout() {
+function layout(keep = false) {
   S.gen++;
   for (const p of S.pages) {
     p.task?.cancel?.(); p.task = null; p.rendering = false;
     p.vp = p.obj.getViewport({ scale: S.scale, rotation: (p.obj.rotate + S.rot) % 360 });
     p.div.style.width = p.vp.width + 'px'; p.div.style.height = p.vp.height + 'px';
     p.div.style.setProperty('--scale-factor', p.vp.scale); p.div.style.setProperty('--total-scale-factor', p.vp.scale);
-    releaseDom(p);
+    releaseDom(p, keep && S.rendered.has(p.num - 1));
   }
+  if (keep) setTimeout(() => { for (const p of S.pages) if (!S.rendered.has(p.num - 1)) p.cv.replaceChildren(); }, 1500);
   S.rendered.clear(); applyView(); updateFlags(); updateZoomUi(); updateVisible();
 }
-function releaseDom(p) {
-  p.cv.replaceChildren(); p.text.replaceChildren(); p.below.replaceChildren(); p.top.replaceChildren(); p.rendered = false;
+function releaseDom(p, keepCv = false) {
+  if (!keepCv) p.cv.replaceChildren(); p.text.replaceChildren(); p.below.replaceChildren(); p.top.replaceChildren(); p.rendered = false;
 }
 function updateVisible() {
   if (!S.pages.length) return;
@@ -310,7 +311,7 @@ function setScale(ns, fit = null) {
   const hs = S.view === 'hscroll', frac = hs ? (v.scrollLeft - p.div.offsetLeft) / p.div.offsetWidth : (v.scrollTop - p.div.offsetTop) / p.div.offsetHeight;
   S.fit = fit; S.scale = clamp(ns, 0.25, 5);
   if (fit) fitIfNeeded();
-  layout();
+  layout(true);
   if (hs) v.scrollLeft = p.div.offsetLeft + frac * p.div.offsetWidth; else v.scrollTop = p.div.offsetTop + frac * p.div.offsetHeight; updateVisible();
   S.meta.scale = S.scale; S.meta.fit = S.fit; saveMeta();
 }
@@ -1363,17 +1364,26 @@ viewer().addEventListener('touchmove', e => {
   e.preventDefault();
   const m = pinchState(f), g = pinch;
   // 처음 움직임으로 확대(벌리기)인지 이동(함께 끌기)인지 정한다
-  if (!g.mode) { if (Math.abs(m.d - g.d0) > 30) g.mode = 'zoom'; else if (Math.hypot(m.x - g.x, m.y - g.y) > 16) g.mode = 'pan'; else return; g.lx = m.x; g.ly = m.y; }
+  if (!g.mode) {
+    const spread = Math.abs(m.d - g.d0), move = Math.hypot(m.x - g.x, m.y - g.y);
+    if (spread > 8 && spread > move * 0.7) { // 판정한 순간을 기준(배율 1)으로 삼아 튀지 않게
+      g.mode = 'zoom'; const pr = g.pg.div.getBoundingClientRect(), er = S.el.getBoundingClientRect();
+      Object.assign(g, { d0: m.d, x: m.x, y: m.y, fx: (m.x - pr.left) / pr.width, fy: (m.y - pr.top) / pr.height });
+      S.el.style.transformOrigin = `${m.x - er.left}px ${m.y - er.top}px`; S.el.style.willChange = 'transform';
+    } else if (move > 14) g.mode = 'pan'; else return;
+    g.lx = m.x; g.ly = m.y;
+  }
   if (g.mode === 'pan') { const v = viewer(); v.scrollLeft -= m.x - g.lx; v.scrollTop -= m.y - g.ly; g.lx = m.x; g.ly = m.y; }
   else {
     g.r = clamp(m.d / g.d0, 0.25 / S.scale, 5 / S.scale);
-    S.el.style.transform = `translate(${m.x - g.x}px, ${m.y - g.y}px) scale(${g.r})`;
+    g.tf = `translate3d(${m.x - g.x}px, ${m.y - g.y}px, 0) scale(${g.r})`;
+    g.raf ||= requestAnimationFrame(() => { g.raf = 0; if (pinch === g) S.el.style.transform = g.tf; });
   }
   g.mx = m.x; g.my = m.y;
 }, { passive: false });
 const endPinch = e => {
   if (!pinch || fingers(e).length >= 2) return;
-  const g = pinch; pinch = null; S.el.style.transform = ''; S.el.style.transformOrigin = '';
+  const g = pinch; pinch = null; cancelAnimationFrame(g.raf); S.el.style.transform = ''; S.el.style.transformOrigin = ''; S.el.style.willChange = '';
   const v = viewer();
   if (g.mode === 'pan') { // 쪽 단위 보기: 두 손가락 쓸기로 쪽 넘김(그 방향으로 더 스크롤할 곳이 없을 때)
     if (!isPaged()) return;
