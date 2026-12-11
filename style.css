@@ -216,7 +216,7 @@ body.sbhide.hasdoc:not(.immersive) #sideHandle{display:block}
 #row2{gap:6px;padding:2px 8px}
 #sidehead{display:flex;align-items:center;justify-content:space-between;padding:0 6px 0 14px;border-bottom:1px solid var(--line);font-weight:600;flex:none;min-height:44px}
 #sidehead .tb{display:inline-flex;align-items:center;gap:4px;font-weight:400;color:var(--mut)}
-@media (max-width:760px){
+@media (max-width:719px){
   #row1{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"l r" "c c";padding:2px 4px}
   .zl{grid-area:l}.zr{grid-area:r}.zc{grid-area:c}
   .vsep{display:none}
@@ -568,3 +568,31 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
 /* 글자 도구: 손가락 끌기도 선택(칠하기). 'Pencil로만' 설정이면 손가락은 스크롤. 두 손가락 핀치는 앱이 처리 */
 body.tool-hl .page,body.tool-ul .page,body.tool-st .page{touch-action:none;-webkit-touch-callout:none}
 body.penonly.tool-hl .page,body.penonly.tool-ul .page,body.penonly.tool-st .page{touch-action:pan-x pan-y}
+
+/* ===== 한 줄 도구 모음 ===== */
+#row1{grid-template-columns:auto minmax(0,1fr) auto;gap:2px}
+#toolrow{justify-content:center;gap:0}
+#toolrow .tool,#toolrow .grpbtn,#btnColor{min-width:44px;min-height:44px;padding:0;display:inline-grid;place-items:center;border:0;border-radius:8px}
+#toolrow .tool span{display:none}
+#toolrow .grpbtn{position:relative;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+#toolrow .grpbtn::after{content:"";position:absolute;right:5px;bottom:5px;border:4px solid transparent;border-bottom:0;border-top-color:currentColor;opacity:.55}
+#toolrow .tool.on,#toolrow .grpbtn.on{background:color-mix(in srgb,var(--acc) 18%,transparent);color:var(--acc)}
+#toolrow .grpbtn[data-icon="hl"] .ic path:last-child{stroke:#f5c400}
+#toolrow .grpbtn .ic{width:22px;height:22px}
+.cdot{width:22px;height:22px;border-radius:50%;border:2px solid var(--bg);box-shadow:0 0 0 1px var(--line);display:block}
+.pagebox{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.pagebox #pageIn{width:46px}
+#btnAutoBm span{display:none}
+.tpop{position:fixed;z-index:70;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.3);padding:8px;display:flex;gap:4px;max-width:94vw}
+.tpop[hidden]{display:none}
+.tpop.col{flex-direction:column;align-items:stretch;gap:8px}
+.tpop .tool{min-width:60px;min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:0;border-radius:8px;font-size:12px}
+.tpop .tool span{display:inline}
+.tpop #colors{display:flex;justify-content:center;gap:4px;border:0;padding:0;margin:0}
+.tpop #detail{margin:0;display:flex;flex-direction:column;align-items:stretch;gap:8px}
+.tpop #detail select,.tpop .zrow select{min-height:44px}
+.tpop .vmodes{display:inline-flex;margin:0;justify-content:center}
+.tpop .vmodes .ib{min-width:48px;min-height:44px}
+.tpop .zrow{display:flex;align-items:center;justify-content:center;gap:6px}
+.tpop .zrow .ib{display:inline-grid;min-width:44px;min-height:44px}
+@media (max-width:719px){#row1{grid-template-columns:auto auto;grid-template-areas:"l r" "c c";justify-content:space-between}.zl{grid-area:l}.zr{grid-area:r}#toolrow{grid-area:c}}

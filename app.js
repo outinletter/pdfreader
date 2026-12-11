@@ -1463,6 +1463,7 @@ function buildVMenu() {
     act('시계 방향으로 회전', () => $('#btnRot').click()),
     act('전체 화면 (F)', toggleFullscreen),
     head('문서'),
+    act('PDF 저장 (주석 포함)', () => $('#btnSave').click()),
     act('문서 정보', showInfo),
   );
   m.hidden = false;
@@ -1540,3 +1541,38 @@ if (/CriOS|FxiOS|EdgiOS/.test(navigator.userAgent) && !sessionStorage.getItem('n
     el('button', { 'aria-label': '안내 닫기', text: '✕', onclick: () => { sessionStorage.setItem('noSafariTip', '1'); bar.remove(); } }));
   document.body.prepend(bar);
 }
+
+/* ---------- 한 줄 도구 모음: 묶음 버튼(누르면 마지막 도구, 길게 누르면 선택)과 팝오버 ---------- */
+const GROUPS = { mark: { tools: TEXT_TOOLS, pop: '#popMark', last: 'hl' }, shape: { tools: SHAPES, pop: '#popShape', last: 'rect' } };
+const closePops = () => $$('.tpop').forEach(p => { p.hidden = true; });
+function openTPop(sel, anchor) {
+  const p = $(sel), was = !p.hidden; closePops(); if (was) return;
+  p.hidden = false;
+  const r = anchor.getBoundingClientRect();
+  p.style.left = clamp(r.left + r.width / 2 - p.offsetWidth / 2, 6, innerWidth - p.offsetWidth - 6) + 'px'; p.style.top = r.bottom + 6 + 'px';
+}
+function syncToolbar() {
+  for (const [g, G] of Object.entries(GROUPS)) {
+    const b = $(`.grpbtn[data-group="${g}"]`), on = G.tools.includes(S.tool);
+    if (on) G.last = S.tool;
+    if (b.dataset.icon !== G.last) { b.dataset.icon = G.last; b.innerHTML = iconSvg(G.last); }
+    b.classList.toggle('on', on); b.setAttribute('aria-pressed', on);
+  }
+  $('#btnColor .cdot').style.background = S.color;
+  $('#btnViewMode').innerHTML = iconSvg({ hscroll: 'vH', single: 'vOne', spread: 'vTwo' }[S.view] || 'vScroll');
+}
+for (const [g, G] of Object.entries(GROUPS)) {
+  const b = $(`.grpbtn[data-group="${g}"]`); let timer = 0, long = false;
+  b.addEventListener('pointerdown', () => { long = false; timer = setTimeout(() => { long = true; openTPop(G.pop, b); }, 450); });
+  for (const t of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(t, () => clearTimeout(timer));
+  b.addEventListener('contextmenu', e => { e.preventDefault(); clearTimeout(timer); if ($(G.pop).hidden) openTPop(G.pop, b); long = true; });
+  b.addEventListener('click', () => { if (long) { long = false; return; } closePops(); setTool(G.last); });
+}
+$('#btnColor').onclick = e => openTPop('#popColor', e.currentTarget);
+$('#btnViewMode').onclick = e => openTPop('#popView', e.currentTarget);
+for (const sel of ['#popMark', '#popShape']) $(sel).addEventListener('click', e => { if (e.target.closest('.tool')) { closePops(); syncToolbar(); } });
+document.addEventListener('click', () => requestAnimationFrame(syncToolbar));
+document.addEventListener('keyup', () => requestAnimationFrame(syncToolbar));
+document.addEventListener('pointerdown', e => { if (!e.target.closest('.tpop,.grpbtn,#btnColor,#btnViewMode')) closePops(); }, true);
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closePops(); });
+syncToolbar();
