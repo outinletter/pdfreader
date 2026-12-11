@@ -907,7 +907,7 @@ $('#sideHandle').onclick = () => toggleSide(true);
 // 좁은 화면에서 사이드바가 문서 위에 떠 있을 때 문서를 누르면 닫기
 viewer().addEventListener('pointerdown', () => { if (innerWidth <= 760 && !document.body.classList.contains('sbhide')) toggleSide(false); });
 if (localStorage.sbhide !== '0') document.body.classList.add('sbhide'); // 기본: 사이드바 숨김(문서 최대화)
-const SB_DEF = 300;
+const SB_DEF = 240;
 function setSbw(w, persist = true) {
   w = clamp(Math.round(w), 180, Math.max(220, Math.min(innerWidth * 0.7, 700)));
   document.documentElement.style.setProperty('--sbw', w + 'px'); if (persist) localStorage.sbw = w; return w;

@@ -1,6 +1,6 @@
 :root{
   --bg:#f2f2f7;--panel:#fff;--fg:#1c1c1e;--mut:#6c6c70;--line:#d1d1d6;--acc:#0a7aff;--hov:#e9e9ef;--sel:#dbe9ff;--desk:#8e8e93;
-  --sbw:300px;color-scheme:light dark;
+  --sbw:240px;color-scheme:light dark;
 }
 @media (prefers-color-scheme:dark){
   :root{--bg:#1c1c1e;--panel:#2c2c2e;--fg:#f2f2f7;--mut:#a1a1a6;--line:#444448;--acc:#4da3ff;--hov:#3a3a3c;--sel:#1d3b66;--desk:#161618}
