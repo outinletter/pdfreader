@@ -14,7 +14,7 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="stylesheet" href="lib/pdf_viewer.css">
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
 <div id="edgeCap" aria-hidden="true"></div>
@@ -32,6 +32,7 @@
       <button class="tool w" data-tool="hl" title="형광펜 (H)"><i data-icon="hl"></i><span>형광펜</span></button>
       <button class="tool w" data-tool="ul" title="밑줄 (U)"><i data-icon="ul"></i><span>밑줄</span></button>
       <button class="tool w" data-tool="st" title="취소선 (S)"><i data-icon="st"></i><span>취소선</span></button>
+      <span class="vsep wsep" aria-hidden="true"></span>
       <button class="tool" data-tool="ink" title="펜 (P)"><i data-icon="pencil"></i><span>펜</span></button>
       <button class="ib grpbtn n" data-group="shape" aria-label="도형" title="도형 (길게 눌러 종류 선택)" aria-pressed="false"><i data-icon="rect"></i></button>
       <button class="tool w" data-tool="rect" title="사각형 (R)"><i data-icon="rect"></i><span>사각형</span></button>
@@ -40,8 +41,10 @@
       <button class="tool w" data-tool="line" title="직선 (L)"><i data-icon="line"></i><span>직선</span></button>
       <button class="tool" data-tool="eraser" title="지우개 (E)"><i data-icon="eraser"></i><span>지우개</span></button>
       <button class="tool" data-tool="note" title="메모 (N)"><i data-icon="note"></i><span>메모</span></button>
+      <span class="vsep " aria-hidden="true"></span>
       <span id="quick" role="group" aria-label="빠른 색상"></span>
       <button id="btnColor" class="ib" aria-haspopup="dialog" aria-label="색·굵기·투명도" title="색·굵기·투명도"><span class="cdot"></span></button>
+      <span class="vsep " aria-hidden="true"></span>
       <button id="btnUndo" class="ib" aria-label="실행 취소" title="실행 취소 (Ctrl+Z)" disabled><i data-icon="undo"></i></button>
       <button id="btnRedo" class="ib" aria-label="다시 실행" title="다시 실행 (Ctrl+Shift+Z)" disabled><i data-icon="redo"></i></button>
     </div>
@@ -148,6 +151,6 @@ addEventListener('load', function () { setTimeout(function () {
     : '새로고침(Ctrl+Shift+R)하거나 사이트 데이터를 지운 뒤 다시 시도하세요. 구형 브라우저에서는 지원되지 않을 수 있습니다.') + '</div>');
 }, 2500); });
 </script>
-<script type="module" src="app.js?v=4"></script>
+<script type="module" src="app.js?v=5"></script>
 </body>
 </html>

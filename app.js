@@ -1525,7 +1525,7 @@ viewer().addEventListener('wheel', e => { // 한 쪽·두 쪽 보기: 스크롤 
 viewer().addEventListener('wheel', e => { if (S.view === 'hscroll' && !e.ctrlKey && !e.deltaX && e.deltaY) { viewer().scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
 let lastTap = null;
 $('#pages').addEventListener('pointerup', e => {
-  if (e.pointerType !== 'touch' || S.tool || !S.doc || ink || er) return;
+  if (e.pointerType !== 'touch' || S.tool || !S.doc || ink || er || edgeSide(e.clientX)) return;
   const t = performance.now();
   if (lastTap && t - lastTap.t < 320 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 30) { lastTap = null; if (S.fit === 'width' || S.fit === 'page') setScale(S.scale * 2, null); else setScale(S.scale, 'width'); }
   else lastTap = { t, x: e.clientX, y: e.clientY };
@@ -1581,3 +1581,24 @@ document.addEventListener('keyup', () => requestAnimationFrame(syncToolbar));
 document.addEventListener('pointerdown', e => { if (!e.target.closest('.tpop,.grpbtn,#btnColor,#btnViewMode')) closePops(); }, true);
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closePops(); });
 syncToolbar();
+
+/* ---------- 화면 양옆 탭으로 쪽 넘김 (도구를 끈 상태, 손가락·펜슬) ---------- */
+function edgeSide(x) { // 왼쪽 -1, 오른쪽 1, 가운데 0
+  const r = viewer().getBoundingClientRect(), w = Math.max(64, r.width * 0.2);
+  return x < r.left + w ? -1 : x > r.right - w ? 1 : 0;
+}
+let edgeTap = null;
+// window 캡처 단계: 열린 팝오버가 닫히기 전에 상태를 확인
+window.addEventListener('pointerdown', e => {
+  edgeTap = null;
+  if (e.pointerType === 'mouse' || !e.isPrimary || S.tool || !S.doc || !viewer().contains(e.target)) return;
+  if (e.target.closest('a,button,input,select,textarea,.note,.cmt') || $('.tpop:not([hidden])') || !$('#selbar').hidden || String(getSelection())) return;
+  edgeTap = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now() };
+}, true);
+window.addEventListener('pointercancel', () => { edgeTap = null; }, true);
+window.addEventListener('pointerup', e => {
+  const d = edgeTap; edgeTap = null;
+  if (!d || e.pointerId !== d.id || S.tool || performance.now() - d.t > 350 || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 10) return;
+  const side = edgeSide(e.clientX);
+  if (side) turn(side * (rtlActive() ? -1 : 1));
+}, true);

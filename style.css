@@ -609,3 +609,16 @@ body.penonly.tool-hl .page,body.penonly.tool-ul .page,body.penonly.tool-st .page
 .pagebox #pageIn{width:40px;min-width:0;min-height:32px;height:32px;border:0;background:transparent;text-align:right;padding:0 2px;margin:0}
 .pagebox #pageTot{margin:0;min-width:0;padding:0}
 @media (min-width:900px){#btnColor.wheel .cdot{background:conic-gradient(#ff3b30,#ff9f43,#ffd400,#7ee081,#6cb6ff,#b58cff,#ff8fb1,#ff3b30) !important}}
+
+/* 선택된 도구: 진한 바탕에 흰 아이콘(대비 확보) */
+#toolrow .tool.on,#toolrow .grpbtn.on{background:var(--acc);color:#fff}
+#toolrow .tool.on .ic,#toolrow .grpbtn.on .ic{stroke:#fff}
+#toolrow .tool.on[data-tool="hl"] .ic path:last-child,#toolrow .grpbtn.on[data-icon="hl"] .ic path:last-child{stroke:#ffe066}
+/* 도구 묶음 구분선 */
+#toolrow .vsep.wsep{display:none}
+@media (min-width:1130px){#toolrow .vsep.wsep{display:inline-block}}
+@media (max-width:899px){#toolrow #quick + .vsep{display:none}}
+/* 쪽 번호 칸: 내용 폭에 맞추고 가운데 정렬, 자동 북마크는 다른 아이콘과 같은 모양 */
+.pagebox{padding:0 8px;justify-content:center}
+.pagebox #pageIn{width:3ch;text-align:right}
+#btnAutoBm{border:0;background:transparent;min-width:44px;justify-content:center}
