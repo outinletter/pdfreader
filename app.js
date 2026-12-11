@@ -886,6 +886,7 @@ function currentOutlineTitle() {
 /* ---------- sidebar: tabs & resizing ---------- */
 function setTab(t, open = true) {
   S.tab = t; localStorage.tab = t;
+  $('#sidehead span').textContent = { thumbs: '쪽 썸네일', bms: '북마크', outline: '목차', annots: '주석', search: '검색 결과', lib: '보관함' }[t] || '';
   $$('#tabs button,#rail button').forEach(b => { const on = b.dataset.tab === t; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
   $$('.panel').forEach(p => p.classList.toggle('on', p.id === 'p-' + t));
   if (open && document.body.classList.contains('sbhide')) toggleSide(true);
@@ -977,9 +978,12 @@ function updateOutlineActive() {
 function renderBms() {
   const root = $('#p-bms'); root.replaceChildren();
   if (!S.doc) { root.append(el('div', { class: 'hint', text: '문서를 열면 북마크를 만들 수 있습니다.' })); return; }
+  const auto = el('button', { class: 'autobm', title: '비행 패키지 섹션(CFP PLAN, WEATHER BRIEFING, NOTAM …)을 찾아 북마크를 만듭니다', onclick: autoBookmarks });
+  auto.innerHTML = iconSvg('autobm') + '<span>자동 북마크 생성</span>';
+  root.append(auto);
   root.append(el('div', { class: 'bar2 bmbar' }, el('button', { text: '＋ 현재 쪽 북마크', onclick: () => { const ex = S.meta.bms.find(b => b.type === 'bm' && b.page === S.cur); if (ex) { toast('이미 북마크된 쪽입니다'); startRename(ex.id); } else addBm(); } })));
   const bms = S.meta.bms;
-  if (!bms.length) root.append(el('div', { class: 'hint', text: '북마크가 없습니다. 위의 "현재 쪽 북마크" 버튼(Ctrl+B)으로 현재 쪽을 북마크하세요. 항목을 끌어서 순서를 바꾸거나 폴더에 넣을 수 있습니다.' }));
+  if (!bms.length) root.append(el('div', { class: 'hint', text: '북마크가 없습니다. 위 버튼으로 자동 생성하거나 현재 쪽을 추가하세요. 항목을 끌면 순서를 바꿀 수 있습니다.' }));
   const build = pid => {
     const ul = el('ul');
     for (const b of bms.filter(x => (x.parent || null) === pid)) {
@@ -1104,7 +1108,7 @@ async function pageText(i) {
 async function runSearch(q) {
   if (!S.doc) return; q = q.trim(); S.query = q; const tok = ++S.searchTok; S.results = []; S.resIdx = -1;
   for (const p of S.pages) if (p.rendered) markHits(p);
-  const root = $('#p-search'); setTab('search', false); setCnt(q ? '검색 중…' : '');
+  const root = $('#p-search'); if (q) setTab('search', false); setCnt(q ? '검색 중…' : '');
   if (!q) { root.replaceChildren(el('div', { class: 'hint', text: '검색어를 입력하세요.' })); return; }
   const lq = q.toLowerCase(), prog = el('div', { class: 'stat', text: '검색 중…' }), list = el('div');
   root.replaceChildren(prog, list);
@@ -1114,7 +1118,7 @@ async function runSearch(q) {
     while ((pos = lt.indexOf(lq, pos)) >= 0 && S.results.length < 2000) {
       const r = { page: i + 1, n: n++ }; S.results.push(r);
       const idx = S.results.length - 1;
-      list.append(el('button', { class: 'item lbl', style: 'width:100%;border:0', onclick: () => goResult(idx) }, el('b', { text: (pos > 25 ? '…' : '') + t.slice(Math.max(0, pos - 25), pos + q.length + 40) }), el('small', { text: (i + 1) + '쪽' })));
+      list.append(el('button', { class: 'item lbl hit', onclick: () => goResult(idx) }, el('b', { text: (pos > 25 ? '…' : '') + t.slice(Math.max(0, pos - 25), pos + q.length + 40) }), el('small', { text: (i + 1) + '쪽' })));
       pos += lq.length;
     }
     if (i % 20 === 0) { prog.textContent = `검색 중… ${i + 1}/${S.pages.length}쪽 · ${S.results.length}건`; await new Promise(r => setTimeout(r)); }
