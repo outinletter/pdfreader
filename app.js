@@ -206,11 +206,14 @@ async function openDoc(id, blob, meta) {
 function baseSize(p) { const v = p.obj.getViewport({ scale: 1, rotation: (p.obj.rotate + S.rot) % 360 }); return v; }
 function fitIfNeeded() {
   if (!S.pages.length || !S.fit) return;
+  S.scale = fitScale(S.fit);
+}
+function fitScale(mode) {
   const v = $('#viewer');
   const bs = (S.view === 'scroll' || S.view === 'hscroll' ? [S.pages[0]] : S.view === 'grid2' ? S.pages.slice(0, 2) : groupOf(S.cur).map(n => S.pages[n - 1])).map(baseSize);
   const sumW = bs.reduce((s, b) => s + b.width, 0), maxH = Math.max(...bs.map(b => b.height));
   const w = (v.clientWidth - 28) / sumW, h = (v.clientHeight - 28) / maxH;
-  S.scale = clamp(S.view === 'hscroll' ? h : S.fit === 'width' ? w : Math.min(w, h), 0.25, 5);
+  return clamp(S.view === 'hscroll' ? h : mode === 'width' ? w : Math.min(w, h), 0.25, 5);
 }
 function layout(keep = false) {
   S.gen++;
@@ -1402,7 +1405,9 @@ viewer().addEventListener('touchmove', e => {
   }
   if (g.mode === 'pan') { const v = viewer(); v.scrollLeft -= m.x - g.lx; v.scrollTop -= m.y - g.ly; g.lx = m.x; g.ly = m.y; }
   else {
-    g.r = clamp(m.d / g.d0, 0.25 / S.scale, 5 / S.scale);
+    // 핀치는 기본 맞춤 크기의 50%~150% 안에서 (버튼으로 이미 벗어난 배율은 그대로 두고 더 벗어나지 않게)
+    const base = fitScale(S.fit || (isPaged() ? 'page' : 'width'));
+    g.r = clamp(m.d / g.d0, Math.min(base * 0.5, S.scale) / S.scale, Math.max(base * 1.5, S.scale) / S.scale);
     g.tf = `translate3d(${m.x - g.x}px, ${m.y - g.y}px, 0) scale(${g.r})`;
     g.raf ||= requestAnimationFrame(() => { g.raf = 0; if (pinch === g) S.el.style.transform = g.tf; });
   }
