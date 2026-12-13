@@ -1190,9 +1190,10 @@ async function destInfo(dest) {
 }
 function flatOutline(list = S.outline, out = []) { for (const o of list || []) { out.push(o); flatOutline(o.items, out); } return out; }
 async function loadOutline() {
-  const doc = S.doc;
-  try { S.outline = await doc.getOutline(); } catch { S.outline = null; }
-  if (doc !== S.doc) return;
+  const doc = S.doc; renderOutline(); // 불러오는 동안 이전 탭의 목차가 남지 않게 바로 비운다
+  let ol; try { ol = await doc.getOutline(); } catch { ol = null; }
+  if (doc !== S.doc) { const t = tabs.find(x => x.doc === doc); if (t) t.outline = ol; return; } // 그사이 다른 탭으로 바뀌었으면 그 문서 탭에만 저장
+  S.outline = ol;
   renderOutline();
   if (S.outline?.length && S.tab === 'bms' && !S.meta.bms.length && !localStorage.tab) setTab('outline', false);
   for (const o of flatOutline()) { if (doc !== S.doc) return; const d = await destInfo(o.dest); if (d) { o._idx = d.idx; o._y = d.y; } }
