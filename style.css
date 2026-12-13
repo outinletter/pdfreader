@@ -713,7 +713,8 @@ body.tool-text .textLayer{pointer-events:none}
 .page .lnkLayer{position:absolute;inset:0;z-index:3;pointer-events:none}
 .page .lnk{position:absolute;pointer-events:auto;border-radius:2px;cursor:pointer}
 @media (hover:hover){.page .lnk:hover{background:rgba(10,122,255,.12)}}
-body[class*="tool-"] .page .lnkLayer{display:none}
+/* 링크는 늘 켜 둔다. 펜·도형·메모·텍스트·지우개처럼 탭이 곧 그리기인 도구일 때만 숨김 */
+body.tool-ink .page .lnkLayer,body.tool-rect .page .lnkLayer,body.tool-ellipse .page .lnkLayer,body.tool-arrow .page .lnkLayer,body.tool-line .page .lnkLayer,body.tool-note .page .lnkLayer,body.tool-text .page .lnkLayer,body.tool-eraser .page .lnkLayer{display:none}
 
 /* 사이드바 오른쪽 세로 막대: 너비 조절 손잡이(작게) */
 #resizer::after{content:"";position:absolute;top:50%;left:50%;width:8px;height:28px;transform:translate(-50%,-50%);box-sizing:border-box;border:1px solid var(--line);border-radius:4px;background:linear-gradient(var(--mut),var(--mut)) 2px 50%/1px 12px no-repeat,linear-gradient(var(--mut),var(--mut)) 4px 50%/1px 12px no-repeat,var(--panel);pointer-events:none}

@@ -303,8 +303,10 @@ async function renderLinks(p, gen) {
   for (const a of list) {
     if (a.subtype !== 'Link' || a.url || (a.dest == null && !a.action)) continue;
     const b = rectVp(p.vp, a.rect);
-    p.lnk.append(el('a', { class: 'lnk', href: '#', 'aria-label': '문서 안 링크', style: `left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px`, onclick: async ev => {
+    let down = null;
+    p.lnk.append(el('a', { class: 'lnk', href: '#', 'aria-label': '문서 안 링크', style: `left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px`, onpointerdown: ev => { down = [ev.clientX, ev.clientY]; }, onclick: async ev => {
       ev.preventDefault(); ev.stopPropagation();
+      if (down && Math.hypot(ev.clientX - down[0], ev.clientY - down[1]) > 8) return; // 끌기는 이동하지 않음
       const act = { FirstPage: 1, LastPage: S.pages.length, NextPage: S.cur + 1, PrevPage: S.cur - 1 }[a.action];
       if (act) { gotoPage(act); return; }
       const d = await destInfo(a.dest); if (d) gotoPage(d.idx + 1, d.y);
@@ -1065,7 +1067,11 @@ async function headingBookmarks(doc, meta) {
   // 번호 붙은 세부 제목(1.1, 2.3.4 …): 본문 크기여도 하위 북마크로. 목차 줄(점선·끝 쪽번호)과 문장(마침표로 끝남)은 제외
   const NUM = /^(\d+(?:\.\d+)+)\.?\s+(\S.*)$/, TOPNUM = /^(\d+)\.?\s+\p{L}/u;
   const isSub = l => { const m = NUM.exec(l.t); return !!m && l.min >= body * 0.95 && /^\p{L}/u.test(m[2]) && !/\.{3,}|…|[.,;:]$/.test(l.t) && !/\s\d+$/.test(m[2]); };
-  let cand = lines.map(l => ({ ...l, t: l.t.replace(/\s+/g, ' ').trim() })).filter(l => l.t.length >= 2 && l.t.length <= 80 && /\p{L}/u.test(l.t) && (l.min >= body * 1.2 || isSub(l)));
+  // 목차(Contents) 쪽은 북마크를 만들지 않는다: '목차/Contents' 제목이 있거나 쪽번호로 끝나는 줄이 많은 쪽
+  const TOCH = /^(목\s*차|차\s*례|contents|table\s+of\s+contents)$/i, TOCN = /(\.{2,}|…|·{2,}|\s)\s*\d{1,4}$/, LEAD = /(\.{3,}|…|·{3,})\s*\d{1,4}$/;
+  const pgs = new Map(); for (const l of lines) { const t = l.t.replace(/\s+/g, ' ').trim(), s = pgs.get(l.page) || { n: 0, toc: 0, head: false }; s.n++; if (t.length > 3 && TOCN.test(t)) s.toc++; if (TOCH.test(t)) s.head = true; pgs.set(l.page, s); }
+  const tocPg = new Set([...pgs].filter(([, s]) => s.head || (s.toc >= 5 && s.toc >= s.n * 0.4)).map(([p]) => p));
+  let cand = lines.map(l => ({ ...l, t: l.t.replace(/\s+/g, ' ').trim() })).filter(l => !tocPg.has(l.page) && !LEAD.test(l.t) && l.t.length >= 2 && l.t.length <= 80 && /\p{L}/u.test(l.t) && (l.min >= body * 1.2 || isSub(l)));
   // 여러 쪽에 반복되는 머리글·바닥글은 제외
   const freq = new Map(); for (const l of cand) freq.set(l.t, (freq.get(l.t) || new Set()).add(l.page));
   cand = cand.filter(l => freq.get(l.t).size <= Math.max(2, S.pages.length * 0.3));
