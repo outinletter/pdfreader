@@ -718,3 +718,18 @@ body[class*="tool-"] .page .lnkLayer{display:none}
 /* 사이드바 오른쪽 세로 막대: 너비 조절 손잡이(작게) */
 #resizer::after{content:"";position:absolute;top:50%;left:50%;width:8px;height:28px;transform:translate(-50%,-50%);box-sizing:border-box;border:1px solid var(--line);border-radius:4px;background:linear-gradient(var(--mut),var(--mut)) 2px 50%/1px 12px no-repeat,linear-gradient(var(--mut),var(--mut)) 4px 50%/1px 12px no-repeat,var(--panel);pointer-events:none}
 #resizer:hover::after,#resizer.drag::after{border-color:var(--acc)}
+
+/* ===== 2026-12-13 추가: 쪽 번호 상자, 텍스트 서식 막대 ===== */
+.pagebox{height:28px;border-radius:8px;padding:0 8px;gap:3px;justify-content:center}
+.pagebox #pageIn{height:26px;min-height:26px;line-height:26px;text-align:center;padding:0}
+.page svg.top .ftxtbg{pointer-events:none}
+.page .ftbar{position:absolute;z-index:7;display:flex;align-items:center;gap:4px;padding:4px 6px;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 4px 14px #0003;color:var(--fg);white-space:nowrap;touch-action:manipulation}
+.ftbar button{min-width:30px;height:30px;padding:0 6px;border:1px solid transparent;border-radius:7px;background:transparent;color:inherit;font-size:13px;font-weight:600}
+.ftbar button.on{background:color-mix(in srgb,var(--acc) 18%,transparent);color:var(--acc)}
+.ftbar .fb{font-weight:800}
+.ftbar .fc,.ftbar .fbg{min-width:22px;width:22px;height:22px;padding:0;border-radius:50%;border:1px solid var(--line)}
+.ftbar .fbg{border-radius:5px;font-size:12px;font-weight:400}
+.ftbar .fc.on,.ftbar .fbg.on{outline:2px solid var(--acc);outline-offset:1px;background-clip:padding-box}
+.ftbar .fsz{min-width:22px;text-align:center;font-size:13px}
+.ftbar .fsep{width:1px;height:20px;background:var(--line);margin:0 2px}
+.ftbar .fdel{color:#ff3b30}

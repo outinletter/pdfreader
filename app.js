@@ -110,7 +110,7 @@ function loadTab(t) {
   $('#docTitle').textContent = t.name; document.title = t.name + ' – PDF 리더'; $('#pageTot').textContent = '/ ' + S.pages.length;
   fitIfNeeded(); layout();
   viewer().scrollTop = t.scrollTop || 0; updateVisible();
-  $('#pageIn').value = S.cur;
+  $('#pageIn').value = S.cur; fitPageIn();
   $('#p-search').replaceChildren(...(t.searchNodes || []));
   if (!t.searchNodes?.length) $('#p-search').append(el('div', { class: 'hint', text: '검색어를 입력하세요.' }));
   for (const p of S.pages) p.div.classList.remove('flash');
@@ -332,7 +332,7 @@ function gotoPage(n, yPdf = null, instant = false, toTop = false) {
 }
 function setCur(n, force = false) {
   if (!force && n === S.cur && $('#pageIn').value == n) return;
-  S.cur = n; $('#pageIn').value = n;
+  S.cur = n; $('#pageIn').value = n; fitPageIn();
   $('#prog i').style.width = (S.pages.length ? n / S.pages.length * 100 : 0) + '%';
   $$('.thumb.act').forEach(t => t.classList.remove('act'));
   const t = $(`.thumb[data-n="${n}"]`); if (t) { t.classList.add('act'); if (S.tab === 'thumbs') t.scrollIntoView({ block: 'nearest' }); }
@@ -393,6 +393,9 @@ addEventListener('resize', debounce(() => { if (S.doc && S.fit) { setScale(S.sca
 $('#btnPrev').onclick = () => turn(-1); $('#btnNext').onclick = () => turn(1);
 $('#pageIn').addEventListener('keydown', e => { if (e.key === 'Enter') { const n = parseInt(e.target.value, 10); if (n) gotoPage(n); else e.target.value = S.cur; viewer().focus(); } });
 $('#pageIn').addEventListener('focus', e => e.target.select());
+// 쪽 번호 칸 폭을 숫자 길이에 맞춰 '3 / 120' 전체가 상자 가운데 오게
+function fitPageIn() { const i = $('#pageIn'); i.style.width = Math.max(1, String(i.value).length) + 0.6 + 'ch'; }
+$('#pageIn').addEventListener('input', fitPageIn);
 
 /* ---------- annotations: draw ---------- */
 const TYPE_LABEL = { hl: '형광펜', ul: '밑줄', st: '취소선', note: '메모', ink: '펜', rect: '사각형', ellipse: '원', arrow: '화살표', line: '직선', text: '텍스트' };
@@ -450,9 +453,10 @@ function drawAnn(p) {
       const t = sv('title'); t.textContent = a.text || '메모'; g.append(t); p.top.append(g);
     } else if (a.type === 'text') {
       const [x, y] = vp.convertToViewportPoint(a.pt[0], a.pt[1]), fs = a.size * vp.scale;
-      const t = sv('text', { class: 'ftxt', 'data-id': a.id, x, y, 'font-size': fs, fill: a.color, 'fill-opacity': alphaOf(a) });
+      const t = sv('text', { class: 'ftxt', 'data-id': a.id, x, y, 'font-size': fs, 'font-weight': a.bold ? 700 : 400, fill: a.color, 'fill-opacity': alphaOf(a) });
       a.text.split('\n').forEach((ln, i) => { const s = sv('tspan', { x, dy: i ? fs * 1.25 : fs }); s.textContent = ln || ' '; t.append(s); });
       p.top.append(t);
+      if (a.bg) { const bb = t.getBBox(), pd = fs * 0.2; p.top.insertBefore(sv('rect', { class: 'ftxtbg', x: bb.x - pd, y: bb.y - pd, width: bb.width + pd * 2, height: bb.height + pd * 2, rx: 2, fill: a.bg }), t); }
     }
   }
 }
@@ -621,14 +625,14 @@ function setTool(t) {
   $$('.tool').forEach(b => { const on = b.dataset.tool === S.tool; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
   document.body.className = document.body.className.replace(/\btool-\w+/g, '').trim();
   if (S.tool) document.body.classList.add('tool-' + S.tool);
-  $('#penW').style.display = DRAW.includes(S.tool) || S.tool === 'text' ? '' : 'none';
+  $('#penW').style.display = DRAW.includes(S.tool) ? '' : 'none';
   $('#opacWrap').style.display = S.tool in OP_DEF ? '' : 'none'; if (S.tool in OP_DEF) syncOpac();
   $('#eraserSel').style.display = S.tool === 'eraser' ? '' : 'none'; $('#ecur').hidden = true;
   const textTool = TEXT_TOOLS.includes(S.tool);
   if (textTool && selectionInfo()) { makeTextAnns(S.tool, S.color); toast(TYPE_LABEL[S.tool] + ' 적용됨'); }
   else if (S.tool) getSelection().removeAllRanges();
   hideSelBar();
-  if (S.tool) toast({ hl: '형광펜: 글자를 드래그하세요', ul: '밑줄: 글자를 드래그하세요', st: '취소선: 글자를 드래그하세요', note: '메모: 놓을 위치를 누르세요', ink: '펜: 화면에 그리세요', rect: '사각형: 끌어서 그리세요', ellipse: '원: 끌어서 그리세요', arrow: '화살표: 시작점에서 끝점까지 끄세요', line: '직선: 끌어서 그리세요 (길게 누르면 45° 보정)', eraser: '지우개: 지울 곳을 문지르세요', text: '텍스트: 넣을 위치를 누르세요 (굵기 = 글자 크기)' }[S.tool]);
+  if (S.tool) toast({ hl: '형광펜: 글자를 드래그하세요', ul: '밑줄: 글자를 드래그하세요', st: '취소선: 글자를 드래그하세요', note: '메모: 놓을 위치를 누르세요', ink: '펜: 화면에 그리세요', rect: '사각형: 끌어서 그리세요', ellipse: '원: 끌어서 그리세요', arrow: '화살표: 시작점에서 끝점까지 끄세요', line: '직선: 끌어서 그리세요 (길게 누르면 45° 보정)', eraser: '지우개: 지울 곳을 문지르세요', text: '텍스트: 넣을 위치를 누르세요 · 누르면 편집, 끌면 이동' }[S.tool]);
 }
 $$('.tool').forEach(b => b.onclick = () => setTool(b.dataset.tool));
 $('#penW').onchange = e => S.penW = +e.target.value; $('#penW').style.display = 'none';
@@ -667,7 +671,8 @@ $('#pages').addEventListener('click', e => {
   const pr = p.div.getBoundingClientRect(), x = e.clientX - pr.left, y = e.clientY - pr.top;
   const g = e.target.closest?.('.note,.cmt,.ftxt');
   if (S.tool === 'eraser') return;
-  if (S.tool === 'text') { if (g?.classList.contains('ftxt')) { const a = annById(g.dataset.id); if (a) openPop(a, e.clientX + 8, e.clientY + 8); } else textEditor(p, x, y); return; }
+  if (S.tool === 'text') { if (performance.now() - Math.max(txtMovedAt, txtClosedAt) < 400) return; // 이동 직후·편집을 마치려고 바깥을 누른 경우엔 새 칸을 만들지 않음
+    const a = g?.classList.contains('ftxt') && annById(g.dataset.id); if (a) textEditor(p, 0, 0, a); else textEditor(p, x, y); return; }
   if (S.tool === 'note') {
     const pt = p.vp.convertToPdfPoint(x, y);
     const a = { id: uid(), page: p.num, type: 'note', color: S.color, pt, text: '', created: Date.now() };
@@ -678,24 +683,77 @@ $('#pages').addEventListener('click', e => {
   if (selectionInfo()) return;
   const a = hitTest(p, x, y); if (a) openPop(a, e.clientX + 8, e.clientY + 8);
 });
-// 텍스트 도구: 누른 자리에 입력 칸을 띄우고, 칸을 벗어나면 저장 (Esc 취소, Ctrl/⌘+Enter 저장)
-function textEditor(p, x, y) {
-  const size = 10 + S.penW * 2, fs = size * p.vp.scale, color = S.color === COLORS[0] ? '#1c1c1e' : S.color; // 노랑은 글자로 안 보여 검정으로
-  const ta = el('textarea', { class: 'ftxtin', rows: 1, 'aria-label': '텍스트 입력', style: `left:${x}px;top:${y}px;font-size:${fs}px;color:${color}` });
-  p.div.append(ta); ta.focus();
+// 텍스트 도구 (PDF Expert 방식): 누른 자리에 입력 칸 + 위쪽 서식 막대(크기·굵게·글자색·배경색).
+// 마지막 서식을 다음 텍스트 기본값으로 기억. 기존 텍스트를 누르면 그 자리에서 편집, 끌면 이동. 칸 밖을 누르면 저장 (Esc 취소, Ctrl/⌘+Enter 저장)
+const TXT_SIZES = [8, 10, 12, 14, 16, 18, 20, 24, 28, 36, 48], TXT_COLORS = ['#1c1c1e', '#ff3b30', '#007aff', '#34c759', '#ff9500', '#8e8e93'], TXT_BGS = ['', '#ffffff', '#fff3a3'];
+try { S.txt = { size: 14, bold: false, color: '#1c1c1e', bg: '', ...JSON.parse(localStorage.txtStyle || '{}') }; } catch { S.txt = { size: 14, bold: false, color: '#1c1c1e', bg: '' }; }
+function textEditor(p, x, y, a = null) {
+  const st = a ? { size: a.size, bold: !!a.bold, color: a.color, bg: a.bg || '' } : { ...S.txt };
+  if (a) { // 편집하는 동안 원래 글자(와 배경)는 숨긴다
+    [x, y] = p.vp.convertToViewportPoint(a.pt[0], a.pt[1]);
+    const t = p.top.querySelector(`.ftxt[data-id="${a.id}"]`); t?.setAttribute('visibility', 'hidden');
+    if (t?.previousElementSibling?.classList.contains('ftxtbg')) t.previousElementSibling.setAttribute('visibility', 'hidden');
+  }
+  const ta = el('textarea', { class: 'ftxtin', rows: 1, 'aria-label': '텍스트 입력', style: `left:${x}px;top:${y}px` });
+  if (a) ta.value = a.text;
+  const bar = el('div', { class: 'ftbar', role: 'toolbar', 'aria-label': '텍스트 서식' });
+  const sizeOut = el('output', { class: 'fsz' });
+  const btn = (label, aria, fn, cls = '') => el('button', { class: cls, 'aria-label': aria, text: label, onclick: () => { fn(); apply(); ta.focus(); } });
+  const step = d => { const k = TXT_SIZES.findIndex(v => v >= st.size); st.size = TXT_SIZES[clamp((k < 0 ? TXT_SIZES.length - 1 : k) + d, 0, TXT_SIZES.length - 1)]; };
+  const bBold = btn('B', '굵게', () => { st.bold = !st.bold; }, 'fb');
+  const cols = TXT_COLORS.map(c => { const b = btn('', '글자색 ' + c, () => { st.color = c; }, 'fc'); b.style.background = c; b.dataset.c = c; return b; });
+  const bgs = TXT_BGS.map((c, i) => { const b = btn(i ? '' : '∅', ['배경 없음', '흰 배경', '노란 배경'][i], () => { st.bg = c; }, 'fbg'); if (c) b.style.background = c; b.dataset.c = c; return b; });
+  bar.append(btn('A−', '글자 작게', () => step(-1)), sizeOut, btn('A+', '글자 크게', () => step(1)), bBold, el('span', { class: 'fsep' }), ...cols, el('span', { class: 'fsep' }), ...bgs);
+  if (a) bar.append(el('span', { class: 'fsep' }), btn('삭제', '텍스트 삭제', () => { ta.value = ''; fin(true); }, 'fdel'));
+  p.div.append(ta, bar);
   const fit = () => { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 'px'; ta.style.width = '0'; ta.style.width = ta.scrollWidth + 6 + 'px'; };
-  fit(); ta.addEventListener('input', fit);
-  let done = false;
+  function apply() {
+    if (done) return;
+    Object.assign(ta.style, { fontSize: st.size * p.vp.scale + 'px', fontWeight: st.bold ? 700 : 400, color: st.color, background: st.bg || 'rgba(255,255,255,.9)' });
+    sizeOut.textContent = st.size; bBold.classList.toggle('on', st.bold);
+    for (const b of [...cols, ...bgs]) b.classList.toggle('on', b.dataset.c === (b.classList.contains('fc') ? st.color : st.bg));
+    S.txt = { ...st }; localStorage.txtStyle = JSON.stringify(S.txt);
+    fit(); const bh = bar.offsetHeight + 6; bar.style.left = clamp(x, 0, Math.max(0, p.div.clientWidth - bar.offsetWidth)) + 'px'; bar.style.top = (y - bh >= 0 ? y - bh : y + ta.offsetHeight + 6) + 'px';
+  }
+  let done = false, keep = false;
   const fin = ok => {
-    if (done) return; done = true; const v = ta.value.replace(/\s+$/, ''); ta.remove();
-    if (!ok || !v.trim() || !S.meta) return;
-    S.meta.annots.push({ id: uid(), page: p.num, type: 'text', color, alpha: S.opac.text, size, pt: p.vp.convertToPdfPoint(x, y), text: v, created: Date.now() });
+    if (done) return; done = true; txtClosedAt = performance.now(); const v = ta.value.replace(/\s+$/, ''); ta.remove(); bar.remove();
+    if (!S.meta) return;
+    if (a) { if (ok && !v.trim()) deleteAnn(a.id); else if (ok) { Object.assign(a, { text: v, ...st }); annsChanged([a.page]); } else redrawPage(a.page); return; }
+    if (!ok || !v.trim()) return;
+    S.meta.annots.push({ id: uid(), page: p.num, type: 'text', alpha: S.opac.text, ...st, pt: p.vp.convertToPdfPoint(x, y), text: v, created: Date.now() });
     annsChanged([p.num]);
   };
+  apply(); ta.focus(); ta.addEventListener('input', () => { fit(); apply(); });
   ta.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') fin(false); else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) fin(true); });
-  ta.addEventListener('blur', () => fin(true));
-  for (const t of ['pointerdown', 'click']) ta.addEventListener(t, e => e.stopPropagation());
+  // 서식 막대를 누르는 동안에는 입력 칸이 포커스를 잃어도 저장하지 않는다
+  bar.addEventListener('pointerdown', e => { keep = true; e.stopPropagation(); if (e.pointerType === 'mouse') e.preventDefault(); });
+  ta.addEventListener('blur', () => setTimeout(() => { if (keep) { keep = false; if (!done) ta.focus(); return; } fin(true); }, 0));
+  for (const el2 of [ta, bar]) for (const t of ['pointerdown', 'click']) el2.addEventListener(t, e => { e.stopPropagation(); if (t === 'click') keep = false; });
 }
+// 텍스트 도구로 기존 텍스트를 끌어서 이동
+let txtMove = null, txtMovedAt = -1000, txtClosedAt = -1000;
+$('#pages').addEventListener('pointerdown', e => {
+  if (S.tool !== 'text' || e.button > 0) return;
+  const t = e.target.closest?.('.ftxt'), p = t && pageOf(t), a = t && annById(t.dataset.id); if (!a || !p) return;
+  txtMove = { id: e.pointerId, a, p, t, bg: t.previousElementSibling?.classList.contains('ftxtbg') ? t.previousElementSibling : null, x: e.clientX, y: e.clientY, on: false };
+});
+$('#pages').addEventListener('pointermove', e => {
+  const m = txtMove; if (!m || e.pointerId !== m.id) return;
+  const dx = e.clientX - m.x, dy = e.clientY - m.y;
+  if (!m.on && Math.hypot(dx, dy) < 6) return;
+  if (!m.on) { m.on = true; try { e.target.setPointerCapture?.(m.id); } catch { } }
+  for (const n of [m.t, m.bg]) n?.setAttribute('transform', `translate(${dx},${dy})`);
+});
+const endTxtMove = e => {
+  const m = txtMove; if (!m || e.pointerId !== m.id) return; txtMove = null; if (!m.on) return;
+  txtMovedAt = performance.now();
+  if (e.type === 'pointercancel') { redrawPage(m.a.page); return; }
+  const [vx, vy] = m.p.vp.convertToViewportPoint(m.a.pt[0], m.a.pt[1]);
+  m.a.pt = m.p.vp.convertToPdfPoint(vx + e.clientX - m.x, vy + e.clientY - m.y); annsChanged([m.a.page]);
+};
+$('#pages').addEventListener('pointerup', endTxtMove); $('#pages').addEventListener('pointercancel', endTxtMove);
+$('#pages').addEventListener('touchmove', e => { if (txtMove && e.cancelable) e.preventDefault(); }, { passive: false });
 // 펜·도형 (길게 누르거나 Shift: 정사각형·정원·45° 직선 / 펜은 직선으로 펴기)
 S.penOnly = localStorage.penonly === '1'; document.body.classList.toggle('penonly', S.penOnly);
 let lastPen = 0;
@@ -1354,7 +1412,7 @@ async function exportPdf() {
         if (a.type === 'arrow' || a.type === 'line') { d.Subtype = 'Line'; d.L = [x1, y1, x2, y2]; d.LE = ['None', a.type === 'arrow' ? 'OpenArrow' : 'None']; } else d.Subtype = a.type === 'rect' ? 'Square' : 'Circle';
       } else if (a.type === 'text') {
         const { w, h } = textBox(a); d.Subtype = 'FreeText'; d.Rect = [a.pt[0], a.pt[1] - h, a.pt[0] + w, a.pt[1]];
-        d.DA = PDFString.of(`/Helv ${a.size} Tf ${rgb(a.color).map(f2).join(' ')} rg`);
+        d.DA = PDFString.of(`/${a.bold ? 'HeBo' : 'Helv'} ${a.size} Tf ${rgb(a.color).map(f2).join(' ')} rg`); if (a.bg) d.C = rgb(a.bg);
       } else { d.Subtype = 'Text'; d.Name = 'Note'; d.Rect = [a.pt[0], a.pt[1] - 20, a.pt[0] + 20, a.pt[1]]; if (!a.text) d.Contents = PDFHexString.fromText('메모'); }
       if (alphaOf(a) < 1) d.CA = alphaOf(a);
       const ap = makeAp(a, d.Rect); if (ap) d.AP = { N: ap };
