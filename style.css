@@ -750,3 +750,6 @@ body[class*="tool-"] .page .lnkLayer{display:none}
 /* 텍스트 서식 막대: 기본 button의 min-height:44px 때문에 색 원이 세로로 늘어나던 것 수정 */
 .ftbar button{min-height:0;flex:none}
 .ftbar .fc,.ftbar .fbg{min-height:0;min-width:0;width:22px;height:22px;aspect-ratio:1}
+/* 사이드바 머리글: +/− 와 숨기기 아이콘 */
+#sidehead .shbtns{display:flex;align-items:center;gap:2px}
+#sidehead .shbtns .tb{padding:0 8px}

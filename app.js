@@ -1109,7 +1109,7 @@ function setTab(t, open = true) {
   S.tab = t; localStorage.tab = t;
   $('#sidehead span').textContent = { thumbs: '쪽 썸네일', bms: '북마크', outline: '목차', annots: '주석', search: '검색 결과', lib: '보관함' }[t] || '';
   $$('#tabs button,#rail button').forEach(b => { const on = b.dataset.tab === t; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
-  $$('.panel').forEach(p => p.classList.toggle('on', p.id === 'p-' + t));
+  $$('.panel').forEach(p => p.classList.toggle('on', p.id === 'p-' + t)); syncTreeAll();
   if (open && document.body.classList.contains('sbhide')) toggleSide(true);
   if (t === 'lib') renderLib();
   if (t === 'thumbs') $(`.thumb[data-n="${S.cur}"]`)?.scrollIntoView({ block: 'center' });
@@ -1125,6 +1125,21 @@ function toggleSide(force) {
 }
 $('#btnSide').onclick = () => toggleSide();
 $('#btnSideHide').onclick = () => toggleSide(false);
+// 사이드바 머리글의 +/− : 목차·북마크의 하위 항목을 한 번에 펼치거나 접는다
+function bmParents() { return (S.meta?.bms || []).filter(b => b.type === 'folder' || S.meta.bms.some(x => x.parent === b.id)); }
+function treePanel() { return $('.panel.on')?.id; }
+function treeAllOpen() { return treePanel() === 'p-bms' ? bmParents().some(b => b.open) : !!$('#p-outline li ul:not([hidden])'); }
+function syncTreeAll() {
+  const b = $('#btnTreeAll'), p = treePanel(); b.hidden = p !== 'p-outline' && p !== 'p-bms'; const o = treeAllOpen(), t = o ? '하위 북마크 모두 접기' : '하위 북마크 모두 펼치기';
+  b.innerHTML = iconSvg(o ? 'minus' : 'plus'); b.setAttribute('aria-label', t); b.title = t;
+}
+$('#btnTreeAll').onclick = () => {
+  const open = !treeAllOpen();
+  if (treePanel() === 'p-bms') { if (!S.meta) return; bmParents().forEach(b => b.open = open); bmsChanged(); }
+  else { $$('#p-outline li ul').forEach(u => u.hidden = !open); $$('#p-outline .caret').forEach(c => { c.classList.toggle('closed', !open); c.setAttribute('aria-expanded', open); }); }
+  syncTreeAll();
+};
+for (const id of ['#p-outline', '#p-bms']) $(id).addEventListener('click', () => setTimeout(syncTreeAll, 0)); // 개별 펼침·접기 뒤에도 아이콘을 맞춘다
 $('#sideHandle').onclick = () => toggleSide(true);
 // 좁은 화면에서 사이드바가 문서 위에 떠 있을 때 문서를 누르면 닫기
 viewer().addEventListener('pointerdown', () => { if (innerWidth <= 760 && !document.body.classList.contains('sbhide')) toggleSide(false); });
@@ -1187,7 +1202,7 @@ function renderOutline() {
     return ul;
   };
   const bar = el('div', { class: 'bar2' }, el('button', { text: '모두 펼치기', onclick: () => $$('#p-outline ul[hidden]').forEach(u => { u.hidden = false; $$('.caret', u.parentElement).forEach(c => { c.classList.remove('closed'); c.setAttribute('aria-expanded', true); }); }) }), el('button', { text: '모두 접기', onclick: () => { $$('#p-outline li ul').forEach(u => u.hidden = true); $$('#p-outline .caret').forEach(c => { c.classList.add('closed'); c.setAttribute('aria-expanded', false); }); } }));
-  root.append(bar, el('div', { class: 'tree' }, build(S.outline)));
+  root.append(bar, el('div', { class: 'tree' }, build(S.outline))); syncTreeAll();
 }
 function updateOutlineActive() {
   if (!S.outline) return;
@@ -1197,7 +1212,7 @@ function updateOutlineActive() {
 
 /* ---------- sidebar: user bookmarks ---------- */
 function renderBms() {
-  const root = $('#p-bms'); root.replaceChildren();
+  const root = $('#p-bms'); root.replaceChildren(); syncTreeAll();
   if (!S.doc) { root.append(el('div', { class: 'hint', text: '문서를 열면 북마크를 만들 수 있습니다.' })); return; }
   const auto = el('button', { class: 'autobm', title: '문서의 제목·소제목을 찾아 북마크를 만듭니다 (비행 패키지는 CFP PLAN·NOTAM 등 섹션별)', onclick: autoBookmarks });
   auto.innerHTML = iconSvg('autobm') + '<span>자동 북마크</span>';
