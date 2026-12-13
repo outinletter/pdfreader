@@ -14,7 +14,7 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="stylesheet" href="lib/pdf_viewer.css">
-<link rel="stylesheet" href="style.css?v=21">
+<link rel="stylesheet" href="style.css?v=22">
 </head>
 <body>
 <div id="edgeCap" aria-hidden="true"></div>
@@ -29,31 +29,27 @@
       <span id="docTitle" class="title"></span>
     </div>
     <div class="zc" id="toolrow">
-      <button class="ib grpbtn n" data-group="mark" aria-label="형광펜·밑줄·취소선" title="형광펜·밑줄·취소선 (길게 눌러 종류 선택)" aria-pressed="false"><i data-icon="hl"></i></button>
-      <button class="tool w" data-tool="hl" title="형광펜 (H)"><i data-icon="hl"></i><span>형광펜</span></button>
-      <button class="tool w" data-tool="ul" title="밑줄 (U)"><i data-icon="ul"></i><span>밑줄</span></button>
-      <button class="tool w" data-tool="st" title="취소선 (S)"><i data-icon="st"></i><span>취소선</span></button>
-      <span class="vsep wsep" aria-hidden="true"></span>
+      <button id="btnMark" class="ib grpbtn" aria-haspopup="dialog" aria-label="형광펜·밑줄·취소선·색" title="형광펜·밑줄·취소선 · 색·굵기·투명도" aria-pressed="false"><i data-icon="hl"></i><span class="cdot"></span></button>
+      <span class="vsep" aria-hidden="true"></span>
       <button class="tool" data-tool="ink" title="펜 (P)"><i data-icon="pencil"></i><span>펜</span></button>
       <button class="ib grpbtn n" data-group="shape" aria-label="도형" title="도형 (길게 눌러 종류 선택)" aria-pressed="false"><i data-icon="rect"></i></button>
       <button class="tool w" data-tool="rect" title="사각형 (R)"><i data-icon="rect"></i><span>사각형</span></button>
       <button class="tool w" data-tool="ellipse" title="원 (O)"><i data-icon="ellipse"></i><span>원</span></button>
       <button class="tool w" data-tool="arrow" title="화살표 (A)"><i data-icon="arrow"></i><span>화살표</span></button>
       <button class="tool w" data-tool="line" title="직선 (L)"><i data-icon="line"></i><span>직선</span></button>
-      <button class="tool" data-tool="eraser" title="지우개 (E)"><i data-icon="eraser"></i><span>지우개</span></button>
       <button class="tool" data-tool="note" title="메모 (N)"><i data-icon="note"></i><span>메모</span></button>
-      <span class="vsep " aria-hidden="true"></span>
-      <span id="quick" role="group" aria-label="빠른 색상"></span>
-      <button id="btnColor" class="ib" aria-haspopup="dialog" aria-label="색·굵기·투명도" title="색·굵기·투명도"><span class="cdot"></span></button>
+      <button class="tool" data-tool="text" title="텍스트 (T)"><i data-icon="text"></i><span>텍스트</span></button>
       <span class="vsep " aria-hidden="true"></span>
       <button id="btnUndo" class="ib" aria-label="실행 취소" title="실행 취소 (Ctrl+Z)" disabled><i data-icon="undo"></i></button>
       <button id="btnRedo" class="ib" aria-label="다시 실행" title="다시 실행 (Ctrl+Shift+Z)" disabled><i data-icon="redo"></i></button>
+      <span class="vsep " aria-hidden="true"></span>
+      <button class="tool" data-tool="eraser" title="지우개 (E)"><i data-icon="eraser"></i><span>지우개</span></button>
     </div>
     <div class="zr">
       <span class="pagebox"><input id="pageIn" type="text" inputmode="numeric" aria-label="쪽 번호" value="1"><span id="pageTot">/ 0</span></span>
-      <button id="btnViewMode" class="ib" aria-haspopup="dialog" aria-label="보기 방식·확대" title="보기 방식·확대"><i data-icon="vScroll"></i></button>
+      <button id="btnViewMode" class="ib ddbtn" aria-haspopup="dialog" aria-label="보기 방식·확대" title="보기 방식·확대"><i data-icon="vScroll"></i></button>
       <button id="btnSearch" class="ib" aria-label="검색" title="검색 (Ctrl+F)"><i data-icon="search"></i></button>
-      <button id="btnAutoBm" class="tb" aria-label="자동 북마크 생성" title="비행 패키지 섹션(CFP PLAN, WEATHER BRIEFING, NOTAM 1~3 …)을 찾아 북마크 자동 생성"><i data-icon="autobm"></i><span>자동 북마크</span></button>
+      <button id="btnAutoBm" class="tb" aria-label="자동 북마크 생성" title="제목·소제목을 찾아 북마크 자동 생성 (비행 패키지는 CFP PLAN·NOTAM 등 섹션별)"><i data-icon="autobm"></i><span>자동 북마크</span></button>
       <span class="vsep" aria-hidden="true"></span>
       <button id="btnView" class="ib" aria-haspopup="menu" aria-label="보기·설정 메뉴" title="보기·설정"><i data-icon="more"></i></button>
       <button id="btnRot" hidden aria-hidden="true" tabindex="-1">⟳</button>
@@ -61,9 +57,8 @@
       <button id="btnSave" hidden aria-hidden="true" tabindex="-1">PDF 저장</button>
     </div>
   </div>
-  <div class="tpop" id="popMark" role="dialog" aria-label="표시 도구" hidden><button class="tool" data-tool="hl" title="형광펜 (H)"><i data-icon="hl"></i><span>형광펜</span></button><button class="tool" data-tool="ul" title="밑줄 (U)"><i data-icon="ul"></i><span>밑줄</span></button><button class="tool" data-tool="st" title="취소선 (S)"><i data-icon="st"></i><span>취소선</span></button></div>
   <div class="tpop" id="popShape" role="dialog" aria-label="도형" hidden><button class="tool" data-tool="rect" title="사각형 (R)"><i data-icon="rect"></i><span>사각형</span></button><button class="tool" data-tool="ellipse" title="원 (O)"><i data-icon="ellipse"></i><span>원</span></button><button class="tool" data-tool="arrow" title="화살표 (A)"><i data-icon="arrow"></i><span>화살표</span></button><button class="tool" data-tool="line" title="직선 (L)"><i data-icon="line"></i><span>직선</span></button></div>
-  <div class="tpop col" id="popColor" role="dialog" aria-label="색·굵기·투명도" hidden><div class="grp" id="colors" role="radiogroup" aria-label="색상"></div><div id="detail">
+  <div class="tpop col" id="popColor" role="dialog" aria-label="형광펜·색·굵기·투명도" hidden><div class="prow"><button class="tool" data-tool="hl" title="형광펜 (H)"><i data-icon="hl"></i><span>형광펜</span></button><button class="tool" data-tool="ul" title="밑줄 (U)"><i data-icon="ul"></i><span>밑줄</span></button><button class="tool" data-tool="st" title="취소선 (S)"><i data-icon="st"></i><span>취소선</span></button></div><div class="grp" id="colors" role="radiogroup" aria-label="색상"></div><div id="detail">
     <select id="penW" aria-label="펜 굵기">
       <option value="1">가늘게</option><option value="2" selected>보통</option><option value="4">굵게</option><option value="8">매우 굵게</option>
     </select>
@@ -97,8 +92,6 @@
     <button data-tab="bms" aria-label="북마크" title="북마크"><i data-icon="bookmark"></i></button>
     <button data-tab="outline" aria-label="목차" title="목차"><i data-icon="outline"></i></button>
     <button data-tab="annots" aria-label="주석 목록" title="주석 목록"><i data-icon="note"></i></button>
-    <button data-tab="search" aria-label="검색 결과" title="검색 결과"><i data-icon="search"></i></button>
-    <button data-tab="lib" aria-label="보관함" title="보관함"><i data-icon="library"></i></button>
   </nav>
   <aside id="side">
     <div id="sidehead"><span>목차 · 북마크</span><button id="btnSideHide" class="tb" aria-label="사이드바 숨기기" title="사이드바 숨기기 (Ctrl+\)"><i data-icon="chevL"></i> 숨기기</button></div>
@@ -152,6 +145,6 @@ addEventListener('load', function () { setTimeout(function () {
     : '새로고침(Ctrl+Shift+R)하거나 사이트 데이터를 지운 뒤 다시 시도하세요. 구형 브라우저에서는 지원되지 않을 수 있습니다.') + '</div>');
 }, 2500); });
 </script>
-<script type="module" src="app.js?v=21"></script>
+<script type="module" src="app.js?v=22"></script>
 </body>
 </html>

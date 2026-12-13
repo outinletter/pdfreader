@@ -36,7 +36,7 @@ const ICONS = {
   hl: '<rect x="7" y="2" width="10" height="10" rx="1.8"/><path d="M8.5 12h7l-1.6 3.8h-3.8z"/><path d="M10.4 16h3.4v1.6l-3.4 1.8z" fill="#f5c400" stroke="#f5c400" stroke-width="1.4"/><path d="M3.5 22h17" stroke="#f5c400" stroke-width="3.2"/>', ul: 'M7 4v7a5 5 0 0 0 10 0V4 M5 21h14',
   st: 'M4 12h16 M8 7c1-2 3-3 5-3 3 0 4 1.5 4 3 M7 17c1 2 3 3 5 3 3 0 5-1.5 5-3.5',
   note: 'M4 5h16v11H10l-4 4v-4H4z', rect: 'M4 6h16v12H4z', ellipse: 'M3 12a9 6 0 1 0 18 0 9 6 0 1 0-18 0',
-  arrow: 'M5 19L19 5 M10 5h9v9', line: 'M5 19L19 5', thumbs: 'M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z', bookmark: 'M6 3h12v18l-6-4-6 4z', autobm: 'M5 3h10v18l-5-4-5 4z M18 6v6 M15 9h6', outline: 'M4 6h16 M4 12h10 M4 18h13', library: 'M4 4h4v16H4z M10 4h4v16h-4z M16 5l4 1-3.5 14-4-1z', folder: 'M3 6h6l2 2h10v11H3z', save: 'M12 4v11 M7 11l5 5 5-5 M5 20h14', vScroll: 'M3.5 3h7l4 4v14h-11z M10.5 3v4h4 M19.5 8v8 M17.5 10l2-2 2 2 M17.5 14l2 2 2-2', vH: 'M6.5 3h7l4 4v10h-11z M13.5 3v4h4 M3 20h18 M5.5 18l-2.5 2 2.5 2 M18.5 18l2.5 2-2.5 2', vOne: 'M6.5 3h7l4 4v14h-11z M13.5 3v4h4', vTwo: 'M2 3h6.5l3 3v15H2z M8.5 3v3h3 M12.5 3h6.5l3 3v15h-9.5z M19 3v3h3', undo: 'M9 14L4 9l5-5 M4 9h10a6 6 0 0 1 0 12h-3', redo: 'M15 14l5-5-5-5 M20 9H10a6 6 0 0 0 0 12h3', eraser: 'M3.5 14.5l8-8.5a1.6 1.6 0 0 1 2.2 0l5.3 5.3a1.6 1.6 0 0 1 0 2.2L12 20H7.6z M8.3 10.2l6.3 6.3 M12 20h8.5',
+  arrow: 'M5 19L19 5 M10 5h9v9', line: 'M5 19L19 5', thumbs: 'M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z', bookmark: 'M6 3h12v18l-6-4-6 4z', autobm: 'M5 3h10v18l-5-4-5 4z M18 6v6 M15 9h6', outline: 'M4 6h16 M4 12h10 M4 18h13', library: 'M4 4h4v16H4z M10 4h4v16h-4z M16 5l4 1-3.5 14-4-1z', folder: 'M3 6h6l2 2h10v11H3z', save: 'M12 4v11 M7 11l5 5 5-5 M5 20h14', vScroll: 'M3.5 3h7l4 4v14h-11z M10.5 3v4h4 M19.5 8v8 M17.5 10l2-2 2 2 M17.5 14l2 2 2-2', vH: 'M6.5 3h7l4 4v10h-11z M13.5 3v4h4 M3 20h18 M5.5 18l-2.5 2 2.5 2 M18.5 18l2.5 2-2.5 2', vOne: 'M6.5 3h7l4 4v14h-11z M13.5 3v4h4', vTwo: 'M2 3h6.5l3 3v15H2z M8.5 3v3h3 M12.5 3h6.5l3 3v15h-9.5z M19 3v3h3', undo: 'M9 14L4 9l5-5 M4 9h10a6 6 0 0 1 0 12h-3', redo: 'M15 14l5-5-5-5 M20 9H10a6 6 0 0 0 0 12h3', text: 'M5 6V4h14v2 M12 4v16 M9 20h6', eraser: 'M3.5 14.5l8-8.5a1.6 1.6 0 0 1 2.2 0l5.3 5.3a1.6 1.6 0 0 1 0 2.2L12 20H7.6z M8.3 10.2l6.3 6.3 M12 20h8.5',
 };
 const iconSvg = (n, fill = false) => `<svg class="ic${fill ? ' fill' : ''}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${ICONS[n].startsWith('<') ? ICONS[n] : `<path d="${ICONS[n]}"${n === 'more' ? ' stroke-width="3.2"' : ''}/>`}</svg>`;
 const initIcons = () => $$('i[data-icon]').forEach(i => { i.innerHTML = iconSvg(i.dataset.icon); });
@@ -85,7 +85,7 @@ function renderTabs() {
   bar.hidden = tabs.length < 1; document.body.classList.toggle('multi', tabs.length > 1);
   for (const t of tabs) {
     const on = t === activeTab;
-    bar.append(el('div', { class: 'dtab' + (on ? ' on' : ''), role: 'tab', 'aria-selected': on },
+    bar.append(el('div', { class: 'dtab' + (on ? ' on' : ''), role: 'tab', 'aria-selected': on, 'data-i': tabs.indexOf(t) },
       el('button', { class: 'dl', title: t.name, text: t.name, onclick: () => activateTab(t), onauxclick: e => { if (e.button === 1) { e.preventDefault(); closeTab(t); } } }),
       el('button', { class: 'dx', 'aria-label': t.name + ' 탭 닫기', text: '✕', onclick: () => closeTab(t) })));
   }
@@ -139,6 +139,30 @@ function showEmpty() {
   if (S.tab === 'lib') renderLib();
 }
 
+/* 문서 탭: 길게 누른 뒤 끌면 순서 이동 */
+let tabDrag = null;
+const tabbar = $('#tabbar');
+const endTabDrag = () => { const d = tabDrag; tabDrag = null; if (!d) return; clearTimeout(d.timer); if (d.on) { document.body.classList.remove('tabdrag'); renderTabs(); persistTabs(); } };
+tabbar.addEventListener('pointerdown', e => {
+  const tab = e.target.closest('.dtab'); if (!tab || e.button > 0 || e.target.closest('.dx')) return;
+  const d = tabDrag = { id: e.pointerId, t: tabs[+tab.dataset.i], x: e.clientX, y: e.clientY, on: false };
+  d.timer = setTimeout(() => {
+    if (tabDrag !== d) return; d.on = true; navigator.vibrate?.(12);
+    try { tabbar.setPointerCapture(d.id); } catch { }
+    document.body.classList.add('tabdrag'); $(`.dtab[data-i="${tabs.indexOf(d.t)}"]`)?.classList.add('dragging');
+  }, 450);
+});
+tabbar.addEventListener('pointermove', e => {
+  const d = tabDrag; if (!d || e.pointerId !== d.id) return;
+  if (!d.on) { if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 8) { clearTimeout(d.timer); tabDrag = null; } return; }
+  const over = document.elementFromPoint(e.clientX, e.clientY)?.closest?.('.dtab'); if (!over) return;
+  const j = +over.dataset.i, i = tabs.indexOf(d.t); if (j === i || i < 0) return;
+  tabs.splice(i, 1); tabs.splice(j, 0, d.t); renderTabs(); $(`.dtab[data-i="${j}"]`)?.classList.add('dragging');
+});
+tabbar.addEventListener('pointerup', endTabDrag); tabbar.addEventListener('pointercancel', endTabDrag);
+tabbar.addEventListener('touchmove', e => { if (tabDrag?.on && e.cancelable) e.preventDefault(); }, { passive: false });
+tabbar.addEventListener('contextmenu', e => { if (e.target.closest('.dtab')) e.preventDefault(); });
+
 /* ---------- opening documents ---------- */
 async function openFile(file) {
   if (!file) return;
@@ -184,10 +208,10 @@ async function openDoc(id, blob, meta) {
   S.pages = objs.map((obj, i) => {
     const div = el('div', { class: 'page', 'data-n': i + 1 });
     const cv = el('div', { class: 'cv' }), text = el('div', { class: 'textLayer' });
-    const below = sv('svg', { class: 'ann below' }), top = sv('svg', { class: 'ann top' });
-    div.append(cv, below, text, top, el('div', { class: 'bmflag' }));
+    const below = sv('svg', { class: 'ann below' }), top = sv('svg', { class: 'ann top' }), lnk = el('div', { class: 'lnkLayer' });
+    div.append(cv, below, text, top, lnk, el('div', { class: 'bmflag' }));
     pagesEl.append(div);
-    return { num: i + 1, obj, div, cv, text, below, top, vp: null, rendered: false, rendering: false, gen: -1, task: null };
+    return { num: i + 1, obj, div, cv, text, below, top, lnk, vp: null, rendered: false, rendering: false, gen: -1, task: null };
   });
   document.body.classList.add('hasdoc');
   $('#docTitle').textContent = meta.name; document.title = meta.name + ' – PDF 리더';
@@ -228,7 +252,7 @@ function layout(keep = false) {
   S.rendered.clear(); applyView(); updateFlags(); updateZoomUi(); updateVisible();
 }
 function releaseDom(p, keepCv = false) {
-  if (!keepCv) p.cv.replaceChildren(); p.text.replaceChildren(); p.below.replaceChildren(); p.top.replaceChildren(); p.rendered = false;
+  if (!keepCv) p.cv.replaceChildren(); p.text.replaceChildren(); p.lnk?.replaceChildren(); p.below.replaceChildren(); p.top.replaceChildren(); p.rendered = false;
 }
 function updateVisible() {
   if (!S.pages.length) return;
@@ -263,12 +287,29 @@ async function renderPage(p) {
   if (gen !== S.gen || !S.rendered.has(p.num - 1)) return;
   p.cv.replaceChildren(canvas);
   p.rendered = true; p.rendering = false; p.task = null;
-  drawAnn(p);
+  drawAnn(p); renderLinks(p, gen);
   try {
     const tl = new pdfjsLib.TextLayer({ textContentSource: p.obj.streamTextContent(), container: p.text, viewport: vp });
     await tl.render();
     if (gen === S.gen) markHits(p);
   } catch (e) { if (e?.name !== 'AbortException') console.warn(e); }
+}
+
+// 문서 안 링크(목차·참조 등 내부 이동)만 활성화. 외부 주소 링크는 열지 않는다
+async function renderLinks(p, gen) {
+  let list; try { list = await p.obj.getAnnotations({ intent: 'display' }); } catch { return; }
+  if (gen !== S.gen || !p.rendered) return;
+  p.lnk.replaceChildren();
+  for (const a of list) {
+    if (a.subtype !== 'Link' || a.url || (a.dest == null && !a.action)) continue;
+    const b = rectVp(p.vp, a.rect);
+    p.lnk.append(el('a', { class: 'lnk', href: '#', 'aria-label': '문서 안 링크', style: `left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px`, onclick: async ev => {
+      ev.preventDefault(); ev.stopPropagation();
+      const act = { FirstPage: 1, LastPage: S.pages.length, NextPage: S.cur + 1, PrevPage: S.cur - 1 }[a.action];
+      if (act) { gotoPage(act); return; }
+      const d = await destInfo(a.dest); if (d) gotoPage(d.idx + 1, d.y);
+    } }));
+  }
 }
 
 /* ---------- navigation / zoom ---------- */
@@ -354,13 +395,15 @@ $('#pageIn').addEventListener('keydown', e => { if (e.key === 'Enter') { const n
 $('#pageIn').addEventListener('focus', e => e.target.select());
 
 /* ---------- annotations: draw ---------- */
-const TYPE_LABEL = { hl: '형광펜', ul: '밑줄', st: '취소선', note: '메모', ink: '펜', rect: '사각형', ellipse: '원', arrow: '화살표', line: '직선' };
+const TYPE_LABEL = { hl: '형광펜', ul: '밑줄', st: '취소선', note: '메모', ink: '펜', rect: '사각형', ellipse: '원', arrow: '화살표', line: '직선', text: '텍스트' };
 const TEXT_TOOLS = ['hl', 'ul', 'st'], SHAPES = ['rect', 'ellipse', 'arrow', 'line'], DRAW = ['ink', ...SHAPES], NOTEXT = DRAW;
 const SHAPE_TAG = { rect: 'rect', ellipse: 'ellipse', arrow: 'path', line: 'path' };
 // 도구별 투명도 (형광펜 기본 45%, 나머지 100%). 주석마다 a.alpha 로 저장
-const OP_DEF = { hl: .45, ul: 1, st: 1, ink: 1, rect: 1, ellipse: 1, arrow: 1, line: 1 };
+const OP_DEF = { hl: .45, ul: 1, st: 1, ink: 1, rect: 1, ellipse: 1, arrow: 1, line: 1, text: 1 };
 try { S.opac = { ...OP_DEF, ...JSON.parse(localStorage.opac || '{}') }; } catch { S.opac = { ...OP_DEF }; }
 const alphaOf = a => a.alpha ?? (a.type === 'hl' ? .45 : 1);
+// 텍스트 주석 크기(PDF 단위): 한글·한자 등은 글자 폭 1, 그 밖은 0.55로 어림
+const textBox = a => { const ls = a.text.split('\n'); return { w: Math.max(1, ...ls.map(l => [...l].reduce((s, c) => s + (c.charCodeAt(0) > 0x2e80 ? 1 : 0.55), 0))) * a.size, h: ls.length * a.size * 1.25 }; };
 function shapeAttrs(kind, A, B, sw) {
   if (kind === 'rect') return { x: Math.min(A[0], B[0]), y: Math.min(A[1], B[1]), width: Math.abs(B[0] - A[0]), height: Math.abs(B[1] - A[1]) };
   if (kind === 'ellipse') return { cx: (A[0] + B[0]) / 2, cy: (A[1] + B[1]) / 2, rx: Math.abs(B[0] - A[0]) / 2, ry: Math.abs(B[1] - A[1]) / 2 };
@@ -405,6 +448,11 @@ function drawAnn(p) {
       const g = sv('g', { class: 'note', 'data-id': a.id, transform: `translate(${x},${y})` });
       g.append(sv('path', { d: 'M0 0h20v14l-6 6H0z', fill: a.color, stroke: '#0008', 'stroke-width': 1 }), sv('path', { d: 'M4 6h12M4 11h8', stroke: '#000a', 'stroke-width': 1.4, fill: 'none' }));
       const t = sv('title'); t.textContent = a.text || '메모'; g.append(t); p.top.append(g);
+    } else if (a.type === 'text') {
+      const [x, y] = vp.convertToViewportPoint(a.pt[0], a.pt[1]), fs = a.size * vp.scale;
+      const t = sv('text', { class: 'ftxt', 'data-id': a.id, x, y, 'font-size': fs, fill: a.color, 'fill-opacity': alphaOf(a) });
+      a.text.split('\n').forEach((ln, i) => { const s = sv('tspan', { x, dy: i ? fs * 1.25 : fs }); s.textContent = ln || ' '; t.append(s); });
+      p.top.append(t);
     }
   }
 }
@@ -557,7 +605,7 @@ function openPop(a, cx, cy) {
     el('div', { class: 'ph' }, el('b', { text: `${TYPE_LABEL[a.type]} · ${a.page}쪽` }), el('button', { 'aria-label': '닫기', text: '✕', onclick: closePop })),
     el('div', { class: 'grp' }, ...COLORS.map(c => el('button', { class: 'swatch' + (a.color === c ? ' on' : ''), 'aria-label': c, onclick: ev => { a.color = c; $$('.swatch', pop).forEach(s => s.classList.remove('on')); ev.currentTarget.classList.add('on'); save(); } }, el('i', { style: `background:${c}` })))),
     a.type === 'note' ? el('span') : el('label', { class: 'oprow' }, '투명도', (() => { const r = el('input', { type: 'range', min: 10, max: 100, step: 5, 'aria-label': '투명도' }); r.value = Math.round(alphaOf(a) * 100); const o = el('output', { text: r.value + '%' }); r.addEventListener('input', () => { a.alpha = r.value / 100; o.textContent = r.value + '%'; redrawPage(a.page); save(); }); const w = el('span', { class: 'oprng' }, r, o); return w; })()),
-    NOTEXT.includes(a.type) ? el('span') : (() => { const t = el('textarea', { placeholder: '코멘트 입력', 'aria-label': '코멘트' }); t.value = a.text || ''; t.addEventListener('input', () => { a.text = t.value; save(); }); setTimeout(() => t.focus(), 0); return t; })(),
+    NOTEXT.includes(a.type) ? el('span') : (() => { const t = el('textarea', { placeholder: a.type === 'text' ? '텍스트' : '코멘트 입력', 'aria-label': a.type === 'text' ? '텍스트' : '코멘트' }); t.value = a.text || ''; t.addEventListener('input', () => { a.text = t.value; save(); }); setTimeout(() => t.focus(), 0); return t; })(),
     el('button', { class: 'danger', text: '삭제', onclick: () => { deleteAnn(a.id); closePop(); } }),
   );
   pop.hidden = false;
@@ -573,14 +621,14 @@ function setTool(t) {
   $$('.tool').forEach(b => { const on = b.dataset.tool === S.tool; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
   document.body.className = document.body.className.replace(/\btool-\w+/g, '').trim();
   if (S.tool) document.body.classList.add('tool-' + S.tool);
-  $('#penW').style.display = DRAW.includes(S.tool) ? '' : 'none';
+  $('#penW').style.display = DRAW.includes(S.tool) || S.tool === 'text' ? '' : 'none';
   $('#opacWrap').style.display = S.tool in OP_DEF ? '' : 'none'; if (S.tool in OP_DEF) syncOpac();
   $('#eraserSel').style.display = S.tool === 'eraser' ? '' : 'none'; $('#ecur').hidden = true;
   const textTool = TEXT_TOOLS.includes(S.tool);
   if (textTool && selectionInfo()) { makeTextAnns(S.tool, S.color); toast(TYPE_LABEL[S.tool] + ' 적용됨'); }
   else if (S.tool) getSelection().removeAllRanges();
   hideSelBar();
-  if (S.tool) toast({ hl: '형광펜: 글자를 드래그하세요', ul: '밑줄: 글자를 드래그하세요', st: '취소선: 글자를 드래그하세요', note: '메모: 놓을 위치를 누르세요', ink: '펜: 화면에 그리세요', rect: '사각형: 끌어서 그리세요', ellipse: '원: 끌어서 그리세요', arrow: '화살표: 시작점에서 끝점까지 끄세요', line: '직선: 끌어서 그리세요 (길게 누르면 45° 보정)', eraser: '지우개: 지울 곳을 문지르세요' }[S.tool]);
+  if (S.tool) toast({ hl: '형광펜: 글자를 드래그하세요', ul: '밑줄: 글자를 드래그하세요', st: '취소선: 글자를 드래그하세요', note: '메모: 놓을 위치를 누르세요', ink: '펜: 화면에 그리세요', rect: '사각형: 끌어서 그리세요', ellipse: '원: 끌어서 그리세요', arrow: '화살표: 시작점에서 끝점까지 끄세요', line: '직선: 끌어서 그리세요 (길게 누르면 45° 보정)', eraser: '지우개: 지울 곳을 문지르세요', text: '텍스트: 넣을 위치를 누르세요 (굵기 = 글자 크기)' }[S.tool]);
 }
 $$('.tool').forEach(b => b.onclick = () => setTool(b.dataset.tool));
 $('#penW').onchange = e => S.penW = +e.target.value; $('#penW').style.display = 'none';
@@ -606,6 +654,7 @@ function annHit(a, vp, x, y, ex = 0) {
     return false;
   }
   if (a.type === 'note') { const [nx, ny] = vp.convertToViewportPoint(a.pt[0], a.pt[1]); return x >= nx - ex && x <= nx + 20 + ex && y >= ny - ex && y <= ny + 20 + ex; }
+  if (a.type === 'text') { const [nx, ny] = vp.convertToViewportPoint(a.pt[0], a.pt[1]), { w, h } = textBox(a); return x >= nx - ex && x <= nx + w * vp.scale + ex && y >= ny - ex && y <= ny + h * vp.scale + ex; }
   return a.rects.some(r => { const b = rectVp(vp, r); return x >= b.x - 2 - ex && x <= b.x + b.w + 2 + ex && y >= b.y - 2 - ex && y <= b.y + b.h + 2 + ex; });
 }
 function hitTest(p, x, y) {
@@ -616,8 +665,9 @@ function distSeg(x, y, A, B) { const dx = B[0] - A[0], dy = B[1] - A[1], l = dx 
 $('#pages').addEventListener('click', e => {
   const p = pageOf(e.target); if (!p || !S.doc) return;
   const pr = p.div.getBoundingClientRect(), x = e.clientX - pr.left, y = e.clientY - pr.top;
-  const g = e.target.closest?.('.note,.cmt');
+  const g = e.target.closest?.('.note,.cmt,.ftxt');
   if (S.tool === 'eraser') return;
+  if (S.tool === 'text') { if (g?.classList.contains('ftxt')) { const a = annById(g.dataset.id); if (a) openPop(a, e.clientX + 8, e.clientY + 8); } else textEditor(p, x, y); return; }
   if (S.tool === 'note') {
     const pt = p.vp.convertToPdfPoint(x, y);
     const a = { id: uid(), page: p.num, type: 'note', color: S.color, pt, text: '', created: Date.now() };
@@ -628,6 +678,24 @@ $('#pages').addEventListener('click', e => {
   if (selectionInfo()) return;
   const a = hitTest(p, x, y); if (a) openPop(a, e.clientX + 8, e.clientY + 8);
 });
+// 텍스트 도구: 누른 자리에 입력 칸을 띄우고, 칸을 벗어나면 저장 (Esc 취소, Ctrl/⌘+Enter 저장)
+function textEditor(p, x, y) {
+  const size = 10 + S.penW * 2, fs = size * p.vp.scale, color = S.color === COLORS[0] ? '#1c1c1e' : S.color; // 노랑은 글자로 안 보여 검정으로
+  const ta = el('textarea', { class: 'ftxtin', rows: 1, 'aria-label': '텍스트 입력', style: `left:${x}px;top:${y}px;font-size:${fs}px;color:${color}` });
+  p.div.append(ta); ta.focus();
+  const fit = () => { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 'px'; ta.style.width = '0'; ta.style.width = ta.scrollWidth + 6 + 'px'; };
+  fit(); ta.addEventListener('input', fit);
+  let done = false;
+  const fin = ok => {
+    if (done) return; done = true; const v = ta.value.replace(/\s+$/, ''); ta.remove();
+    if (!ok || !v.trim() || !S.meta) return;
+    S.meta.annots.push({ id: uid(), page: p.num, type: 'text', color, alpha: S.opac.text, size, pt: p.vp.convertToPdfPoint(x, y), text: v, created: Date.now() });
+    annsChanged([p.num]);
+  };
+  ta.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') fin(false); else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) fin(true); });
+  ta.addEventListener('blur', () => fin(true));
+  for (const t of ['pointerdown', 'click']) ta.addEventListener(t, e => e.stopPropagation());
+}
 // 펜·도형 (길게 누르거나 Shift: 정사각형·정원·45° 직선 / 펜은 직선으로 펴기)
 S.penOnly = localStorage.penonly === '1'; document.body.classList.toggle('penonly', S.penOnly);
 let lastPen = 0;
@@ -733,7 +801,7 @@ function eraseAt(p, x, y, r, mode) { // 변경이 있으면 true
   for (const a of list) {
     if (!annHit(a, vp, x, y, ex)) continue;
     const idx = S.meta.annots.indexOf(a);
-    if (mode === 'obj' || a.type === 'note') { S.meta.annots.splice(idx, 1); changed = true; continue; }
+    if (mode === 'obj' || a.type === 'note' || a.type === 'text') { S.meta.annots.splice(idx, 1); changed = true; continue; }
     if (a.rects) { // 형광펜·밑줄·취소선: 지우개 사각형만큼 잘라낸다
       const c1 = vp.convertToPdfPoint(x - r, y - r), c2 = vp.convertToPdfPoint(x + r, y + r);
       const E = [Math.min(c1[0], c2[0]), Math.min(c1[1], c2[1]), Math.max(c1[0], c2[0]), Math.max(c1[1], c2[1])];
@@ -839,6 +907,12 @@ async function autoBookmarks() {
       if (i % 15 === 0) await new Promise(r => setTimeout(r));
     }
     const list = Object.entries(found).sort((x, y) => x[1] - y[1]);
+    if (list.length < 2 && !found['CFP PLAN']) { // 비행 패키지가 아니면: 제목·소제목(큰 글씨) 기준 북마크
+      const n = await headingBookmarks(doc, meta); if (n < 0) return;
+      if (meta === S.meta) { bmsChanged(); setTab('bms'); }
+      toast(n === null ? '제목·소제목을 찾지 못했습니다 (글자가 없는 스캔 문서일 수 있음)' : n ? `제목·소제목 북마크 ${n}개 생성` : '이미 모두 북마크되어 있습니다');
+      return;
+    }
     const endOf = p => Math.min(S.pages.length + 1, ...Object.values(found).filter(q => q > p));
     const tagScan = async (from, to, tagPat, firstOnly) => {
       const re = new RegExp('\\[\\s*(' + tagPat + ')\\s*\\]\\s*([A-Z]{3,4})\\b', 'gi'), out = [], seen = new Set();
@@ -873,6 +947,46 @@ async function autoBookmarks() {
     if (meta === S.meta) { bmsChanged(); setTab('bms'); }
     toast(!list.length ? '찾은 섹션이 없습니다 (CFP PLAN, WEATHER BRIEFING, NOTAM 1~3 …)' : added ? `북마크 ${added}개 생성` : '이미 모두 북마크되어 있습니다');
   } finally { autoBmBusy = false; }
+}
+/* 일반 문서 자동 북마크: 본문보다 큰 글씨 줄 중 가장 큰 크기=제목(상위), 다음 크기=소제목(하위). 비행 패키지 로직과 별개 */
+async function headingBookmarks(doc, meta) {
+  const lines = [], hist = new Map();
+  for (let i = 0; i < S.pages.length; i++) {
+    if (S.doc !== doc) return -1;
+    const tc = await S.pages[i].obj.getTextContent(); let cur = null;
+    const flush = () => { if (cur && cur.t.trim()) lines.push(cur); cur = null; };
+    for (const it of tc.items) {
+      const h = Math.round(Math.hypot(it.transform[2], it.transform[3]) * 2) / 2, y = it.transform[5];
+      if (!it.str.trim() || !h) { if (it.hasEOL) flush(); else if (cur && it.str) cur.t += it.str; continue; }
+      hist.set(h, (hist.get(h) || 0) + it.str.length);
+      if (cur && Math.abs(cur.y - y) > Math.min(cur.min, h) * 0.5) flush();
+      if (!cur) cur = { page: i + 1, y, top: y + h, min: h, t: '' };
+      cur.t += it.str; cur.min = Math.min(cur.min, h); cur.top = Math.max(cur.top, y + h);
+      if (it.hasEOL) flush();
+    }
+    flush();
+    if (i % 15 === 0) await new Promise(r => setTimeout(r));
+  }
+  if (!hist.size) return null;
+  const body = [...hist].sort((a, b) => b[1] - a[1])[0][0];
+  let cand = lines.map(l => ({ ...l, t: l.t.replace(/\s+/g, ' ').trim() })).filter(l => l.min >= body * 1.2 && l.t.length >= 2 && l.t.length <= 80 && /\p{L}/u.test(l.t));
+  // 여러 쪽에 반복되는 머리글·바닥글은 제외
+  const freq = new Map(); for (const l of cand) freq.set(l.t, (freq.get(l.t) || new Set()).add(l.page));
+  cand = cand.filter(l => freq.get(l.t).size <= Math.max(2, S.pages.length * 0.3));
+  // 같은 크기로 이어지는 두 줄 제목은 하나로
+  const merged = [];
+  for (const l of cand) { const m = merged[merged.length - 1]; if (m && m.page === l.page && m.min === l.min && m.y - l.y > 0 && m.y - l.y < l.min * 1.8) { m.t += ' ' + l.t; m.y = l.y; } else merged.push(l); }
+  const tiers = [...new Set(merged.map(l => l.min))].sort((a, b) => b - a).slice(0, 2);
+  if (!tiers.length) return null;
+  let added = 0, par = null;
+  for (const l of merged.filter(x => tiers.includes(x.min)).slice(0, 300)) {
+    const lvl = l.min === tiers[0] ? 1 : 2, parent = lvl === 1 ? null : par?.id || null, title = l.t.slice(0, 80);
+    const ex = meta.bms.find(b => b.type === 'bm' && b.page === l.page && b.title === title && (b.parent || null) === parent);
+    if (ex) { if (lvl === 1) par = ex; continue; }
+    const b = { id: uid(), type: 'bm', title, page: l.page, y: l.top, color: '#ff3b30', parent, created: Date.now() };
+    meta.bms.push(b); added++; if (lvl === 1) par = b; else if (par) par.open = true;
+  }
+  return added;
 }
 function removeBm(id, silent = false) {
   const bms = S.meta.bms, it = bms.find(b => b.id === id); if (!it) return;
@@ -983,7 +1097,7 @@ function updateOutlineActive() {
 function renderBms() {
   const root = $('#p-bms'); root.replaceChildren();
   if (!S.doc) { root.append(el('div', { class: 'hint', text: '문서를 열면 북마크를 만들 수 있습니다.' })); return; }
-  const auto = el('button', { class: 'autobm', title: '비행 패키지 섹션(CFP PLAN, WEATHER BRIEFING, NOTAM …)을 찾아 북마크를 만듭니다', onclick: autoBookmarks });
+  const auto = el('button', { class: 'autobm', title: '문서의 제목·소제목을 찾아 북마크를 만듭니다 (비행 패키지는 CFP PLAN·NOTAM 등 섹션별)', onclick: autoBookmarks });
   auto.innerHTML = iconSvg('autobm') + '<span>자동 북마크</span>';
   const plus = el('button', { class: 'bmplus', 'aria-label': '현재 쪽 북마크', title: '현재 쪽 북마크 (Ctrl+B)', onclick: () => { const ex = S.meta.bms.find(b => b.type === 'bm' && b.page === S.cur); if (ex) { toast('이미 북마크된 쪽입니다'); startRename(ex.id); } else addBm(); } });
   plus.innerHTML = iconSvg('plus');
@@ -1117,7 +1231,7 @@ function bmPattern(b) {
 }
 async function goBm(b) {
   const doc = S.doc, p = S.pages[b.page - 1]; if (!p) return;
-  const re = bmPattern(b); let y = null;
+  const re = bmPattern(b); let y = b.y ?? null; // 제목·소제목 자동 북마크는 그 줄 위치(y)를 기억
   if (re) {
     const items = (await p.obj.getTextContent()).items; if (S.doc !== doc) return;
     let text = ''; const ends = items.map(x => (text += x.str + (x.hasEOL ? ' ' : '')).length);
@@ -1198,7 +1312,7 @@ async function exportPdf() {
   toast('PDF 만드는 중…');
   try {
     const rec = await dbGet('files', S.id), bytes = await rec.blob.arrayBuffer();
-    const { PDFDocument, PDFName, PDFHexString, PDFNumber, PDFDict } = PDFLib;
+    const { PDFDocument, PDFName, PDFHexString, PDFNumber, PDFDict, PDFString } = PDFLib;
     const pdf = await PDFDocument.load(bytes, { ignoreEncryption: true, updateMetadata: false }), ctx = pdf.context, pages = pdf.getPages();
     const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
     // 다른 뷰어(미리보기·PDF Expert 등)에서도 그대로 보이도록 주석마다 모양(Appearance Stream)을 함께 기록
@@ -1238,6 +1352,9 @@ async function exportPdf() {
         const [x1, y1] = a.p1, [x2, y2] = a.p2, w = a.width; d.BS = { W: w };
         d.Rect = [Math.min(x1, x2) - w, Math.min(y1, y2) - w, Math.max(x1, x2) + w, Math.max(y1, y2) + w];
         if (a.type === 'arrow' || a.type === 'line') { d.Subtype = 'Line'; d.L = [x1, y1, x2, y2]; d.LE = ['None', a.type === 'arrow' ? 'OpenArrow' : 'None']; } else d.Subtype = a.type === 'rect' ? 'Square' : 'Circle';
+      } else if (a.type === 'text') {
+        const { w, h } = textBox(a); d.Subtype = 'FreeText'; d.Rect = [a.pt[0], a.pt[1] - h, a.pt[0] + w, a.pt[1]];
+        d.DA = PDFString.of(`/Helv ${a.size} Tf ${rgb(a.color).map(f2).join(' ')} rg`);
       } else { d.Subtype = 'Text'; d.Name = 'Note'; d.Rect = [a.pt[0], a.pt[1] - 20, a.pt[0] + 20, a.pt[1]]; if (!a.text) d.Contents = PDFHexString.fromText('메모'); }
       if (alphaOf(a) < 1) d.CA = alphaOf(a);
       const ap = makeAp(a, d.Rect); if (ap) d.AP = { N: ap };
@@ -1309,7 +1426,7 @@ document.addEventListener('keydown', e => {
   else if (paged && (k === 'PageUp' || k === ' ' && e.shiftKey) && v.scrollTop <= 4) { turn(-1); e.preventDefault(); }
   else if (k === 'Home') { gotoPage(1); e.preventDefault(); } else if (k === 'End') { gotoPage(S.pages.length); e.preventDefault(); }
   else if (k === 'F11' || k.toLowerCase() === 'f' && !e.shiftKey) { toggleFullscreen(); e.preventDefault(); }
-  else { const t = { h: 'hl', u: 'ul', s: 'st', n: 'note', p: 'ink', e: 'eraser', r: 'rect', o: 'ellipse', a: 'arrow', l: 'line' }[k.toLowerCase()]; if (t) setTool(t); }
+  else { const t = { h: 'hl', u: 'ul', s: 'st', n: 'note', p: 'ink', e: 'eraser', r: 'rect', o: 'ellipse', a: 'arrow', l: 'line', t: 'text' }[k.toLowerCase()]; if (t) setTool(t); }
 });
 
 /* ---------- 보기 방식 · 쪽 넘김 ---------- */
@@ -1405,9 +1522,9 @@ viewer().addEventListener('touchmove', e => {
   }
   if (g.mode === 'pan') { const v = viewer(); v.scrollLeft -= m.x - g.lx; v.scrollTop -= m.y - g.ly; g.lx = m.x; g.ly = m.y; }
   else {
-    // 핀치는 기본 맞춤 크기의 50%~150% 안에서 (버튼으로 이미 벗어난 배율은 그대로 두고 더 벗어나지 않게)
+    // 핀치는 기본 맞춤 크기의 50%~200% 안에서 (버튼으로 이미 벗어난 배율은 그대로 두고 더 벗어나지 않게)
     const base = fitScale(S.fit || (isPaged() ? 'page' : 'width'));
-    g.r = clamp(m.d / g.d0, Math.min(base * 0.5, S.scale) / S.scale, Math.max(base * 1.5, S.scale) / S.scale);
+    g.r = clamp(m.d / g.d0, Math.min(base * 0.5, S.scale) / S.scale, Math.max(base * 2, S.scale) / S.scale);
     g.tf = `translate3d(${m.x - g.x}px, ${m.y - g.y}px, 0) scale(${g.r})`;
     g.raf ||= requestAnimationFrame(() => { g.raf = 0; if (pinch === g) S.el.style.transform = g.tf; });
   }
@@ -1456,10 +1573,30 @@ $('#pages').addEventListener('pointermove', e => {
   d.moved = true; getSelection().setBaseAndExtent(d.start.node, d.start.offset, c.node, c.offset);
   holdPage();
 });
+// 두 번 탭: 누른 단어 전체에 도구 적용
+let wordTap = null, wordTapDone = -1000;
+function selectWordAt(x, y) {
+  const c = caretAt(x, y); if (!c) return false;
+  const t = c.node.data; let s = c.offset, e = c.offset;
+  if (Intl.Segmenter) for (const g of new Intl.Segmenter(undefined, { granularity: 'word' }).segment(t)) {
+    if (g.isWordLike && c.offset >= g.index && c.offset <= g.index + g.segment.length) { s = g.index; e = g.index + g.segment.length; if (c.offset < e) break; }
+  }
+  if (e <= s) { const w = /[\p{L}\p{N}_]/u; while (s > 0 && w.test(t[s - 1])) s--; while (e < t.length && w.test(t[e])) e++; }
+  if (e <= s) return false;
+  getSelection().setBaseAndExtent(c.node, s, c.node, e); return true;
+}
 $('#pages').addEventListener('pointerup', e => {
   const d = textDrag; if (!d || e.pointerId !== d.id) return; textDrag = null;
-  if (d.moved && selectionInfo()) makeTextAnns(S.tool, S.color);
-  else if (!d.page.querySelector('.textLayer span')) toast('이 쪽에는 선택할 수 있는 글자가 없습니다 (스캔·그림 문서). 펜으로 표시하세요');
+  if (d.moved && selectionInfo()) { makeTextAnns(S.tool, S.color); return; }
+  if (!d.page.querySelector('.textLayer span')) { toast('이 쪽에는 선택할 수 있는 글자가 없습니다 (스캔·그림 문서). 펜으로 표시하세요'); return; }
+  const now = performance.now(), w = wordTap;
+  if (w && now - w.t < 400 && Math.hypot(e.clientX - w.x, e.clientY - w.y) < 24) { wordTap = null; wordTapDone = now; if (selectWordAt(e.clientX, e.clientY)) makeTextAnns(S.tool, S.color); }
+  else wordTap = { t: now, x: e.clientX, y: e.clientY };
+});
+viewer().addEventListener('dblclick', e => { // 마우스: 두 번 클릭한 단어 (브라우저가 고른 단어를 바로 칠함)
+  if (!TEXT_TOOLS.includes(S.tool) || !e.target.closest('.textLayer') || performance.now() - wordTapDone < 600) return;
+  if (!selectionInfo() && !selectWordAt(e.clientX, e.clientY)) return;
+  setTimeout(() => { if (TEXT_TOOLS.includes(S.tool) && selectionInfo()) makeTextAnns(S.tool, S.color); }, 0);
 });
 $('#pages').addEventListener('pointercancel', () => { textDrag = null; });
 // 글자를 고르는 동안 쪽이 움직이지 않게: 끌기 스크롤 차단 + 선택에 따른 자동 스크롤 되돌리기 (탭은 그대로 동작)
@@ -1527,6 +1664,7 @@ async function showInfo() {
 }
 
 /* ---------- init ---------- */
+if (S.tab === 'search' || S.tab === 'lib') S.tab = 'bms'; // 왼쪽 레일에서 검색·보관함 아이콘을 뺐으므로 북마크로
 initIcons(); setTab(S.tab, false); renderBms(); renderAnnList(); renderOutline(); updateZoomUi(); renderTabs();
 (async () => { // 지난번에 열어 둔 탭 복원 (보관함에서 읽으므로 오프라인에서도 동작)
   try {
@@ -1555,25 +1693,24 @@ viewer().addEventListener('wheel', e => { // 한 쪽·두 쪽 보기: 스크롤 
 viewer().addEventListener('wheel', e => { if (S.view === 'hscroll' && !e.ctrlKey && !e.deltaX && e.deltaY) { viewer().scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
 let lastTap = null;
 $('#pages').addEventListener('pointerup', e => {
-  if (e.pointerType !== 'touch' || S.tool || !S.doc || ink || er || edgeSide(e.clientX)) return;
+  if (e.pointerType !== 'touch' || S.tool || !S.doc || ink || er || edgeSide(e.clientX) || e.target.closest('.lnk')) return;
   const t = performance.now();
   if (lastTap && t - lastTap.t < 320 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 30) { lastTap = null; if (S.fit === 'width' || S.fit === 'page') setScale(S.scale * 2, null); else setScale(S.scale, 'width'); }
   else lastTap = { t, x: e.clientX, y: e.clientY };
 });
 window.__pdfreaderStarted = true;
 
-/* iOS의 Chrome 등으로 열린 경우(공유받은 링크): Safari로 여는 안내 */
+/* iOS의 Chrome 등으로 열린 경우(공유받은 링크): 이 브라우저에서 바로 홈 화면에 추가하는 안내 (Safari로 옮길 필요 없음) */
 if (/CriOS|FxiOS|EdgiOS/.test(navigator.userAgent) && !sessionStorage.getItem('noSafariTip')) {
   const bar = el('div', { id: 'safariTip', role: 'status' },
-    el('span', { text: '홈 화면 앱으로 쓰려면 Safari에서 여세요.' }),
-    el('a', { href: 'x-safari-' + location.href, text: 'Safari로 열기' }),
-    el('button', { text: '주소 복사', onclick: async () => { try { await navigator.clipboard.writeText(location.href); toast('주소를 복사했습니다. Safari 주소창에 붙여 넣으세요'); } catch { toast('복사하지 못했습니다: ' + location.href); } } }),
+    el('span', { text: '홈 화면 앱으로 쓰려면 주소창의 공유 버튼 → "홈 화면에 추가"를 누르세요.' }),
     el('button', { 'aria-label': '안내 닫기', text: '✕', onclick: () => { sessionStorage.setItem('noSafariTip', '1'); bar.remove(); } }));
   document.body.prepend(bar);
 }
 
 /* ---------- 한 줄 도구 모음: 묶음 버튼(누르면 마지막 도구, 길게 누르면 선택)과 팝오버 ---------- */
-const GROUPS = { mark: { tools: TEXT_TOOLS, pop: '#popMark', last: 'hl' }, shape: { tools: SHAPES, pop: '#popShape', last: 'rect' } };
+const GROUPS = { shape: { tools: SHAPES, pop: '#popShape', last: 'rect' } };
+let markLast = 'hl'; // 형광펜·밑줄·취소선·색은 드롭다운(#btnMark → #popColor)에 넣고 평소엔 닫아 둔다
 const closePops = () => $$('.tpop').forEach(p => { p.hidden = true; });
 function openTPop(sel, anchor) {
   const p = $(sel), was = !p.hidden; closePops(); if (was) return;
@@ -1588,10 +1725,10 @@ function syncToolbar() {
     if (b.dataset.icon !== G.last) { b.dataset.icon = G.last; b.innerHTML = iconSvg(G.last); }
     b.classList.toggle('on', on); b.setAttribute('aria-pressed', on);
   }
-  $('#btnColor .cdot').style.background = S.color;
-  // 빠른 색에 있는 색을 쓰는 중이면 옆 버튼은 '모든 색·설정' 모양으로
-  $('#btnColor').classList.toggle('wheel', [0, 1, 2, 5].some(i => COLORS[i] === S.color));
-  $$('#quick .swatch').forEach(q => { const on = q.dataset.c === S.color; q.classList.toggle('on', on); q.setAttribute('aria-pressed', on); });
+  const mb = $('#btnMark'), mOn = TEXT_TOOLS.includes(S.tool); if (mOn) markLast = S.tool;
+  if (mb.dataset.icon !== markLast) { mb.dataset.icon = markLast; mb.querySelector('i').innerHTML = iconSvg(markLast); }
+  mb.classList.toggle('on', mOn); mb.setAttribute('aria-pressed', mOn);
+  $('#btnMark .cdot').style.background = S.color;
   $('#btnViewMode').innerHTML = iconSvg({ hscroll: 'vH', single: 'vOne', spread: 'vTwo' }[S.view] || 'vScroll');
 }
 for (const [g, G] of Object.entries(GROUPS)) {
@@ -1602,13 +1739,13 @@ for (const [g, G] of Object.entries(GROUPS)) {
   // 처음 누르면 도구 선택, 선택된 상태에서 다시 누르면 종류 선택(같은 것을 고르면 끔)
   b.addEventListener('click', () => { if (long) { long = false; return; } if (G.tools.includes(S.tool)) openTPop(G.pop, b); else { closePops(); setTool(G.last); } });
 }
-$('#quick').append(...[0, 1, 2, 5].map(i => { const c = COLORS[i], q = el('button', { class: 'swatch', 'aria-label': ['노랑', '초록', '파랑', '분홍', '주황', '빨강'][i], onclick: () => { $$('#colors .swatch')[i].click(); syncToolbar(); } }); q.dataset.c = c; q.style.background = c; return q; }));
-$('#btnColor').onclick = e => openTPop('#popColor', e.currentTarget);
+$('#btnMark').onclick = e => openTPop('#popColor', e.currentTarget);
 $('#btnViewMode').onclick = e => openTPop('#popView', e.currentTarget);
-for (const sel of ['#popMark', '#popShape']) $(sel).addEventListener('click', e => { if (e.target.closest('.tool')) { closePops(); syncToolbar(); } });
+$('#popShape').addEventListener('click', e => { if (e.target.closest('.tool')) { closePops(); syncToolbar(); } });
+$('#popColor').addEventListener('click', e => { if (e.target.closest('.tool')) syncToolbar(); }); // 도구를 고른 뒤 색도 바로 고를 수 있게 열어 둔다 (바깥을 누르면 닫힘)
 document.addEventListener('click', () => requestAnimationFrame(syncToolbar));
 document.addEventListener('keyup', () => requestAnimationFrame(syncToolbar));
-document.addEventListener('pointerdown', e => { if (!e.target.closest('.tpop,.grpbtn,#btnColor,#btnViewMode')) closePops(); }, true);
+document.addEventListener('pointerdown', e => { if (!e.target.closest('.tpop,.grpbtn,#btnViewMode')) closePops(); }, true);
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closePops(); });
 syncToolbar();
 

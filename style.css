@@ -673,3 +673,48 @@ body.searching #row3{position:absolute;top:calc(100% + 6px);right:8px;width:min(
 /* ⋯ 메뉴: 짧은 이름에 맞춘 좁은 폭 */
 #vmenu{min-width:168px;width:max-content}
 #vmenu button{padding-left:10px;padding-right:14px}
+
+/* ===== 2026-12-13 개선 ===== */
+/* 목차(PDF 내장 북마크): 모두 펼치기·접기 버튼 낮게(터치 영역은 위아래로 유지), 항목 배경 없이 현재 항목만 굵게 */
+#p-outline .bar2{margin:6px 8px}
+#p-outline .bar2 button{position:relative;min-height:28px;height:28px;padding:0 8px;font-size:12.5px;border-radius:6px}
+#p-outline .bar2 button::after{content:"";position:absolute;left:0;right:0;top:-6px;bottom:-6px}
+#p-outline .item,#p-outline .item.act,#p-outline .item:hover,#p-outline .item:active,#p-outline .item button,#p-outline .item button:hover,#p-outline .item button:active{background:transparent !important}
+#p-outline *{-webkit-tap-highlight-color:transparent}
+#p-outline .item.act .lbl b{font-weight:800}
+
+/* 문서 탭: 길게 눌러 끌어서 순서 이동 */
+.dtab{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.dtab.dragging{opacity:.75;box-shadow:0 2px 10px rgba(0,0,0,.25);outline:2px solid var(--acc);outline-offset:-2px}
+body.tabdrag,body.tabdrag *{cursor:grabbing !important}
+
+/* 도구 모음: 화면이 좁으면(세로 보기) 가려지는 도구를 옆으로 밀어서 보기. 넓으면 가운데 정렬 유지 */
+#toolrow{overflow-x:auto;overflow-y:hidden;justify-content:flex-start;scrollbar-width:none;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+#toolrow::-webkit-scrollbar{display:none}
+#toolrow>*{flex:none}
+#toolrow>:first-child{margin-left:auto}
+#toolrow>:last-child{margin-right:auto}
+.tpop{overflow-x:auto}
+
+/* 형광펜·색 드롭다운 버튼(보기 방식처럼 펼침 표시), 현재 색 점 */
+#btnMark{position:relative}
+#btnMark .cdot{position:absolute;left:6px;bottom:6px;width:9px;height:9px;border-width:1px}
+#btnViewMode.ddbtn{position:relative}
+#btnViewMode.ddbtn::after{content:"";position:absolute;right:3px;bottom:5px;border:4px solid transparent;border-bottom:0;border-top-color:currentColor;opacity:.55}
+.tpop .prow{display:flex;justify-content:center;gap:4px}
+
+/* 텍스트 도구 */
+body.tool-text .page{cursor:text}
+body.tool-text .textLayer{pointer-events:none}
+.page svg.top .ftxt{font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;white-space:pre;pointer-events:auto;cursor:pointer}
+.page .ftxtin{position:absolute;z-index:6;box-sizing:content-box;min-width:4em;max-width:calc(100% - 8px);padding:0;margin:0;border:1px dashed var(--acc);border-radius:2px;background:rgba(255,255,255,.9);font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;line-height:1.25;resize:none;overflow:hidden;white-space:pre;outline:none}
+
+/* 문서 안 링크 */
+.page .lnkLayer{position:absolute;inset:0;z-index:3;pointer-events:none}
+.page .lnk{position:absolute;pointer-events:auto;border-radius:2px;cursor:pointer}
+@media (hover:hover){.page .lnk:hover{background:rgba(10,122,255,.12)}}
+body[class*="tool-"] .page .lnkLayer{display:none}
+
+/* 사이드바 오른쪽 세로 막대: 너비 조절 손잡이(작게) */
+#resizer::after{content:"";position:absolute;top:50%;left:50%;width:8px;height:28px;transform:translate(-50%,-50%);box-sizing:border-box;border:1px solid var(--line);border-radius:4px;background:linear-gradient(var(--mut),var(--mut)) 2px 50%/1px 12px no-repeat,linear-gradient(var(--mut),var(--mut)) 4px 50%/1px 12px no-repeat,var(--panel);pointer-events:none}
+#resizer:hover::after,#resizer.drag::after{border-color:var(--acc)}
