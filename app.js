@@ -1128,15 +1128,22 @@ $('#btnSideHide').onclick = () => toggleSide(false);
 // 사이드바 머리글의 +/− : 목차·북마크의 하위 항목을 한 번에 펼치거나 접는다
 function bmParents() { return (S.meta?.bms || []).filter(b => b.type === 'folder' || S.meta.bms.some(x => x.parent === b.id)); }
 function treePanel() { return $('.panel.on')?.id; }
-function treeAllOpen() { return treePanel() === 'p-bms' ? bmParents().some(b => b.open) : !!$('#p-outline li ul:not([hidden])'); }
+// 맨 위 항목이 하나뿐이면(문서 제목 등) 그 아래가 메인 타이틀이므로 그 항목은 늘 펼쳐 둔다 → +/−는 하위 북마크만 펼치고 접는다
+function bmWrap() { const bms = S.meta?.bms || [], w = []; let lvl = bms.filter(x => !x.parent); while (lvl.length === 1) { const k = bms.filter(x => x.parent === lvl[0].id); if (!k.length) break; w.push(lvl[0]); lvl = k; } return w; }
+function olWrap() { const w = []; let ul = $('#p-outline .tree > ul'); while (ul?.children.length === 1) { const li = ul.firstElementChild, sub = li.querySelector(':scope > ul'); if (!sub) break; w.push(li); ul = sub; } return w; }
+function olSet(open) { const w = olWrap(); for (const li of $$('#p-outline li')) { const sub = li.querySelector(':scope > ul'); if (!sub) continue; const o = open || w.includes(li); sub.hidden = !o; const c = li.querySelector(':scope > .item .caret'); c?.classList.toggle('closed', !o); c?.setAttribute('aria-expanded', o); } }
+function treeAllOpen() {
+  if (treePanel() === 'p-bms') { const w = bmWrap(); return bmParents().some(b => b.open && !w.includes(b)); }
+  const w = olWrap(); return $$('#p-outline li ul:not([hidden])').some(u => !w.includes(u.parentElement));
+}
 function syncTreeAll() {
   const b = $('#btnTreeAll'), p = treePanel(); b.hidden = p !== 'p-outline' && p !== 'p-bms'; const o = treeAllOpen(), t = o ? '하위 북마크 모두 접기' : '하위 북마크 모두 펼치기';
   b.innerHTML = iconSvg(o ? 'minus' : 'plus'); b.setAttribute('aria-label', t); b.title = t;
 }
 $('#btnTreeAll').onclick = () => {
   const open = !treeAllOpen();
-  if (treePanel() === 'p-bms') { if (!S.meta) return; bmParents().forEach(b => b.open = open); bmsChanged(); }
-  else { $$('#p-outline li ul').forEach(u => u.hidden = !open); $$('#p-outline .caret').forEach(c => { c.classList.toggle('closed', !open); c.setAttribute('aria-expanded', open); }); }
+  if (treePanel() === 'p-bms') { if (!S.meta) return; const w = bmWrap(); bmParents().forEach(b => b.open = open || w.includes(b)); bmsChanged(); }
+  else olSet(open);
   syncTreeAll();
 };
 for (const id of ['#p-outline', '#p-bms']) $(id).addEventListener('click', () => setTimeout(syncTreeAll, 0)); // 개별 펼침·접기 뒤에도 아이콘을 맞춘다
@@ -1202,7 +1209,7 @@ function renderOutline() {
     return ul;
   };
   const bar = el('div', { class: 'bar2' }, el('button', { text: '모두 펼치기', onclick: () => $$('#p-outline ul[hidden]').forEach(u => { u.hidden = false; $$('.caret', u.parentElement).forEach(c => { c.classList.remove('closed'); c.setAttribute('aria-expanded', true); }); }) }), el('button', { text: '모두 접기', onclick: () => { $$('#p-outline li ul').forEach(u => u.hidden = true); $$('#p-outline .caret').forEach(c => { c.classList.add('closed'); c.setAttribute('aria-expanded', false); }); } }));
-  root.append(bar, el('div', { class: 'tree' }, build(S.outline))); syncTreeAll();
+  root.append(bar, el('div', { class: 'tree' }, build(S.outline))); olSet(false); syncTreeAll(); // 메인 타이틀은 처음부터 보이게
 }
 function updateOutlineActive() {
   if (!S.outline) return;
