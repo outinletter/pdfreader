@@ -744,3 +744,6 @@ body[class*="tool-"] .page .lnkLayer{display:none}
 /* 상단 도구 줄 위아래 여백 살짝 축소 (44→40) */
 #row1{padding-top:0;padding-bottom:0}
 #row1 button,#toolrow .tool,#toolrow .grpbtn{min-height:40px}
+/* 펜·도형 버튼에도 그 도구의 마지막 색 점 표시 (형광펜 버튼과 같은 모양) */
+#toolrow .tool[data-tool="ink"]{position:relative}
+#toolrow .tool[data-tool="ink"] .cdot,#toolrow .grpbtn[data-group="shape"] .cdot{position:absolute;left:6px;bottom:6px;width:9px;height:9px;border-width:1px}

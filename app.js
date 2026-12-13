@@ -627,6 +627,7 @@ function setTool(t) {
   document.body.className = document.body.className.replace(/\btool-\w+/g, '').trim();
   if (S.tool) document.body.classList.add('tool-' + S.tool);
   $('#penW').style.display = DRAW.includes(S.tool) ? '' : 'none';
+  applyToolStyle(S.tool);
   $('#opacWrap').style.display = S.tool in OP_DEF ? '' : 'none'; if (S.tool in OP_DEF) syncOpac();
   $('#eraserSel').style.display = S.tool === 'eraser' ? '' : 'none'; $('#ecur').hidden = true;
   const textTool = TEXT_TOOLS.includes(S.tool);
@@ -636,7 +637,18 @@ function setTool(t) {
   if (S.tool) toast({ hl: '형광펜: 글자를 드래그하세요', ul: '밑줄: 글자를 드래그하세요', st: '취소선: 글자를 드래그하세요', note: '메모: 놓을 위치를 누르세요', ink: '펜: 화면에 그리세요', rect: '사각형: 끌어서 그리세요', ellipse: '원: 끌어서 그리세요', arrow: '화살표: 시작점에서 끝점까지 끄세요', line: '직선: 끌어서 그리세요 (길게 누르면 45° 보정)', eraser: '지우개: 지울 곳을 문지르세요', text: '텍스트: 넣을 위치를 누르세요 · 누르면 편집, 끌면 이동' }[S.tool]);
 }
 $$('.tool').forEach(b => b.onclick = () => setTool(b.dataset.tool));
-$('#penW').onchange = e => S.penW = +e.target.value; $('#penW').style.display = 'none';
+$('#penW').onchange = e => { S.penW = +e.target.value; rememberToolStyle(); }; $('#penW').style.display = 'none';
+// 도구별 마지막 색·굵기를 기억(앱을 다시 열어도 유지). 투명도는 S.opac, 텍스트 서식은 S.txt 에 따로 저장됨
+const STYLE_TOOLS = [...TEXT_TOOLS, 'ink', ...SHAPES, 'note'];
+try { S.ts = JSON.parse(localStorage.toolStyle || '{}'); } catch { S.ts = {}; }
+function rememberToolStyle() { if (!STYLE_TOOLS.includes(S.tool)) return; S.ts[S.tool] = { color: S.color, penW: S.penW }; localStorage.toolStyle = JSON.stringify(S.ts); }
+function applyToolStyle(t) {
+  const st = S.ts[t]; if (!st) return;
+  if (COLORS.includes(st.color)) S.color = st.color; if (st.penW) S.penW = st.penW;
+  $$('#colors .swatch').forEach((b, i) => { const on = COLORS[i] === S.color; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
+  $('#penW').value = S.penW;
+}
+const toolColor = t => S.ts[t]?.color || COLORS[0];
 function syncOpac() { const v = Math.round(S.opac[S.tool] * 100); $('#opac').value = v; $('#opacV').textContent = v + '%'; }
 $('#opac').addEventListener('input', e => { $('#opacV').textContent = e.target.value + '%'; });
 $('#opac').addEventListener('change', e => {
@@ -644,7 +656,7 @@ $('#opac').addEventListener('change', e => {
   if (TEXT_TOOLS.includes(S.tool) && selectionInfo()) makeTextAnns(S.tool, S.color);
 });
 $('#opacWrap').style.display = 'none'; $('#eraserSel').style.display = 'none';
-$('#colors').append(...COLORS.map((c, i) => el('button', { class: 'swatch' + (i ? '' : ' on'), role: 'radio', 'aria-label': '색상 ' + (i + 1), 'aria-checked': i === 0, onclick: ev => { S.color = c; if (TEXT_TOOLS.includes(S.tool) && selectionInfo()) makeTextAnns(S.tool, c); $$('#colors .swatch').forEach(s => { s.classList.remove('on'); s.setAttribute('aria-checked', false); }); ev.currentTarget.classList.add('on'); ev.currentTarget.setAttribute('aria-checked', true); } }, el('i', { style: `background:${c}` }))));
+$('#colors').append(...COLORS.map((c, i) => el('button', { class: 'swatch' + (i ? '' : ' on'), role: 'radio', 'aria-label': '색상 ' + (i + 1), 'aria-checked': i === 0, onclick: ev => { S.color = c; rememberToolStyle(); if (TEXT_TOOLS.includes(S.tool) && selectionInfo()) makeTextAnns(S.tool, c); $$('#colors .swatch').forEach(s => { s.classList.remove('on'); s.setAttribute('aria-checked', false); }); ev.currentTarget.classList.add('on'); ev.currentTarget.setAttribute('aria-checked', true); } }, el('i', { style: `background:${c}` }))));
 
 function pageOf(target) { const d = target.closest?.('.page'); return d ? S.pages[+d.dataset.n - 1] : null; }
 function annById(id) { return S.meta.annots.find(a => a.id === id); }
@@ -1789,8 +1801,8 @@ if (/CriOS|FxiOS|EdgiOS/.test(navigator.userAgent) && !sessionStorage.getItem('n
 }
 
 /* ---------- 한 줄 도구 모음: 묶음 버튼(누르면 마지막 도구, 길게 누르면 선택)과 팝오버 ---------- */
-const GROUPS = { shape: { tools: SHAPES, pop: '#popShape', last: 'rect' } };
-let markLast = 'hl'; // 형광펜·밑줄·취소선·색은 드롭다운(#btnMark → #popColor)에 넣고 평소엔 닫아 둔다
+const GROUPS = { shape: { tools: SHAPES, pop: '#popShape', last: SHAPES.includes(localStorage.shapeLast) ? localStorage.shapeLast : 'rect' } };
+let markLast = TEXT_TOOLS.includes(localStorage.markLast) ? localStorage.markLast : 'hl'; // 형광펜·밑줄·취소선·색은 드롭다운(#btnMark → #popColor)에 넣고 평소엔 닫아 둔다
 const closePops = () => $$('.tpop').forEach(p => { p.hidden = true; });
 function openTPop(sel, anchor) {
   const p = $(sel), was = !p.hidden; closePops(); if (was) return;
@@ -1801,14 +1813,16 @@ function openTPop(sel, anchor) {
 function syncToolbar() {
   for (const [g, G] of Object.entries(GROUPS)) {
     const b = $(`.grpbtn[data-group="${g}"]`), on = G.tools.includes(S.tool);
-    if (on) G.last = S.tool;
-    if (b.dataset.icon !== G.last) { b.dataset.icon = G.last; b.innerHTML = iconSvg(G.last); }
+    if (on) { G.last = S.tool; localStorage[g + 'Last'] = G.last; }
+    if (b.dataset.icon !== G.last) { b.dataset.icon = G.last; b.innerHTML = iconSvg(G.last) + '<span class="cdot"></span>'; }
+    b.querySelector('.cdot').style.background = toolColor(G.last);
     b.classList.toggle('on', on); b.setAttribute('aria-pressed', on);
   }
-  const mb = $('#btnMark'), mOn = TEXT_TOOLS.includes(S.tool); if (mOn) markLast = S.tool;
+  const mb = $('#btnMark'), mOn = TEXT_TOOLS.includes(S.tool); if (mOn) { markLast = S.tool; localStorage.markLast = markLast; }
   if (mb.dataset.icon !== markLast) { mb.dataset.icon = markLast; mb.querySelector('i').innerHTML = iconSvg(markLast); }
   mb.classList.toggle('on', mOn); mb.setAttribute('aria-pressed', mOn);
-  $('#btnMark .cdot').style.background = S.color;
+  $('#btnMark .cdot').style.background = toolColor(markLast); // 각 버튼에 그 도구의 마지막 색 표시
+  $('#toolrow .tool[data-tool="ink"] .cdot').style.background = toolColor('ink');
   $('#btnViewMode').innerHTML = iconSvg({ hscroll: 'vH', single: 'vOne', spread: 'vTwo' }[S.view] || 'vScroll');
 }
 for (const [g, G] of Object.entries(GROUPS)) {
