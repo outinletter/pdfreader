@@ -699,7 +699,7 @@ $('#pages').addEventListener('click', e => {
 });
 // 텍스트 도구 (PDF Expert 방식): 누른 자리에 입력 칸 + 위쪽 서식 막대(크기·굵게·글자색·배경색).
 // 마지막 서식을 다음 텍스트 기본값으로 기억. 기존 텍스트를 누르면 그 자리에서 편집, 끌면 이동. 칸 밖을 누르면 저장 (Esc 취소, Ctrl/⌘+Enter 저장)
-const TXT_SIZES = [8, 10, 12, 14, 16, 18, 20, 24, 28, 36, 48], TXT_COLORS = ['#1c1c1e', '#ff3b30', '#007aff', '#34c759', '#ff9500', '#8e8e93'], TXT_BGS = ['', '#ffffff', '#fff3a3'];
+const TXT_SIZES = [8, 10, 12, 14, 16, 18, 20, 24, 28, 36, 48], TXT_COLORS = ['#1c1c1e', '#f28b9b', '#7fa8e8', '#73c69a', '#f2a65e', '#a990e0'], TXT_BGS = ['', '#ffffff', '#fff3a3', '#ffd9e1', '#d9e8ff', '#d7f2e2']; // 글자·배경 파스텔톤 (검정은 가독성용으로 유지)
 try { S.txt = { size: 14, bold: false, color: '#1c1c1e', bg: '', ...JSON.parse(localStorage.txtStyle || '{}') }; } catch { S.txt = { size: 14, bold: false, color: '#1c1c1e', bg: '' }; }
 function textEditor(p, x, y, a = null) {
   const st = a ? { size: a.size, bold: !!a.bold, color: a.color, bg: a.bg || '' } : { ...S.txt };
@@ -716,7 +716,7 @@ function textEditor(p, x, y, a = null) {
   const step = d => { const k = TXT_SIZES.findIndex(v => v >= st.size); st.size = TXT_SIZES[clamp((k < 0 ? TXT_SIZES.length - 1 : k) + d, 0, TXT_SIZES.length - 1)]; };
   const bBold = btn('B', '굵게', () => { st.bold = !st.bold; }, 'fb');
   const cols = TXT_COLORS.map(c => { const b = btn('', '글자색 ' + c, () => { st.color = c; }, 'fc'); b.style.background = c; b.dataset.c = c; return b; });
-  const bgs = TXT_BGS.map((c, i) => { const b = btn(i ? '' : '∅', ['배경 없음', '흰 배경', '노란 배경'][i], () => { st.bg = c; }, 'fbg'); if (c) b.style.background = c; b.dataset.c = c; return b; });
+  const bgs = TXT_BGS.map((c, i) => { const b = btn(i ? '' : '∅', ['배경 없음', '흰 배경', '노란 배경', '분홍 배경', '파란 배경', '초록 배경'][i], () => { st.bg = c; }, 'fbg'); if (c) b.style.background = c; b.dataset.c = c; return b; });
   bar.append(btn('A−', '글자 작게', () => step(-1)), sizeOut, btn('A+', '글자 크게', () => step(1)), bBold, el('span', { class: 'fsep' }), ...cols, el('span', { class: 'fsep' }), ...bgs);
   if (a) bar.append(el('span', { class: 'fsep' }), btn('삭제', '텍스트 삭제', () => { ta.value = ''; fin(true); }, 'fdel'));
   p.div.append(ta, bar);
