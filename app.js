@@ -1061,22 +1061,31 @@ async function headingBookmarks(doc, meta) {
   }
   if (!hist.size) return null;
   const body = [...hist].sort((a, b) => b[1] - a[1])[0][0];
-  let cand = lines.map(l => ({ ...l, t: l.t.replace(/\s+/g, ' ').trim() })).filter(l => l.min >= body * 1.2 && l.t.length >= 2 && l.t.length <= 80 && /\p{L}/u.test(l.t));
+  // 번호 붙은 세부 제목(1.1, 2.3.4 …): 본문 크기여도 하위 북마크로. 목차 줄(점선·끝 쪽번호)과 문장(마침표로 끝남)은 제외
+  const NUM = /^(\d+(?:\.\d+)+)\.?\s+(\S.*)$/, TOPNUM = /^(\d+)\.?\s+\p{L}/u;
+  const isSub = l => { const m = NUM.exec(l.t); return !!m && l.min >= body * 0.95 && /^\p{L}/u.test(m[2]) && !/\.{3,}|…|[.,;:]$/.test(l.t) && !/\s\d+$/.test(m[2]); };
+  let cand = lines.map(l => ({ ...l, t: l.t.replace(/\s+/g, ' ').trim() })).filter(l => l.t.length >= 2 && l.t.length <= 80 && /\p{L}/u.test(l.t) && (l.min >= body * 1.2 || isSub(l)));
   // 여러 쪽에 반복되는 머리글·바닥글은 제외
   const freq = new Map(); for (const l of cand) freq.set(l.t, (freq.get(l.t) || new Set()).add(l.page));
   cand = cand.filter(l => freq.get(l.t).size <= Math.max(2, S.pages.length * 0.3));
-  // 같은 크기로 이어지는 두 줄 제목은 하나로
+  // 같은 크기로 이어지는 두 줄 제목은 하나로 (번호로 시작하는 줄은 새 제목)
   const merged = [];
-  for (const l of cand) { const m = merged[merged.length - 1]; if (m && m.page === l.page && m.min === l.min && m.y - l.y > 0 && m.y - l.y < l.min * 1.8) { m.t += ' ' + l.t; m.y = l.y; } else merged.push(l); }
-  const tiers = [...new Set(merged.map(l => l.min))].sort((a, b) => b - a).slice(0, 2);
-  if (!tiers.length) return null;
-  let added = 0, par = null;
-  for (const l of merged.filter(x => tiers.includes(x.min)).slice(0, 300)) {
-    const lvl = l.min === tiers[0] ? 1 : 2, parent = lvl === 1 ? null : par?.id || null, title = l.t.slice(0, 80);
-    const ex = meta.bms.find(b => b.type === 'bm' && b.page === l.page && b.title === title && (b.parent || null) === parent);
-    if (ex) { if (lvl === 1) par = ex; continue; }
-    const b = { id: uid(), type: 'bm', title, page: l.page, y: l.top, color: '#ff3b30', parent, created: Date.now() };
-    meta.bms.push(b); added++; if (lvl === 1) par = b; else if (par) par.open = true;
+  for (const l of cand) { const m = merged[merged.length - 1]; if (m && !NUM.test(l.t) && m.page === l.page && m.min === l.min && m.y - l.y > 0 && m.y - l.y < l.min * 1.8) { m.t += ' ' + l.t; m.y = l.y; } else merged.push(l); }
+  const tiers = [...new Set(merged.filter(l => l.min >= body * 1.2).map(l => l.min))].sort((a, b) => b - a).slice(0, 2);
+  const picked = merged.filter(l => tiers.includes(l.min) || isSub(l));
+  if (!picked.length) return null;
+  // 큰 제목=1단계, 다음 크기=2단계, 번호 제목은 번호 앞부분이 같은 제목(1.1.1 → 1.1 → 1) 아래로
+  let added = 0, l1 = null, l2 = null; const byNum = new Map();
+  for (const l of picked.slice(0, 400)) {
+    const num = NUM.exec(l.t)?.[1], tier = tiers.indexOf(l.min), title = l.t.slice(0, 80);
+    let parent;
+    if (num && tier !== 0) { const pre = num.slice(0, num.lastIndexOf('.')); parent = byNum.get(pre) || (tier === 1 ? l1 : l2 || l1); }
+    else parent = tier === 0 ? null : l1;
+    const pid = parent?.id || null;
+    let b = meta.bms.find(x => x.type === 'bm' && x.page === l.page && x.title === title && (x.parent || null) === pid);
+    if (!b) { b = { id: uid(), type: 'bm', title, page: l.page, y: l.top, color: '#ff3b30', parent: pid, created: Date.now() }; meta.bms.push(b); added++; if (parent) parent.open = true; }
+    if (tier === 0) { l1 = b; l2 = null; } else if (tier === 1) l2 = b;
+    if (num) byNum.set(num, b); else { const t = TOPNUM.exec(l.t); if (t && tier >= 0) byNum.set(t[1], b); }
   }
   return added;
 }
