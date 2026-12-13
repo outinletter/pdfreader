@@ -424,6 +424,7 @@ function shapeDist(kind, A, B, x, y) {
 }
 function rectVp(vp, r) { const [a, b, c, d] = vp.convertToViewportRectangle(r); return { x: Math.min(a, c), y: Math.min(b, d), w: Math.abs(c - a), h: Math.abs(d - b) }; }
 function drawAnn(p) {
+  if (txtSel?.p === p) clearTxtSel(); // 다시 그리면 선택 테두리 위치가 어긋나므로 해제
   const vp = p.vp;
   for (const s of [p.below, p.top]) { s.replaceChildren(); s.setAttribute('viewBox', `0 0 ${vp.width} ${vp.height}`); }
   for (const a of S.meta.annots) {
@@ -672,13 +673,14 @@ $('#pages').addEventListener('click', e => {
   const g = e.target.closest?.('.note,.cmt,.ftxt');
   if (S.tool === 'eraser') return;
   if (S.tool === 'text') { if (performance.now() - Math.max(txtMovedAt, txtClosedAt) < 400) return; // 이동 직후·편집을 마치려고 바깥을 누른 경우엔 새 칸을 만들지 않음
-    const a = g?.classList.contains('ftxt') && annById(g.dataset.id); if (a) textEditor(p, 0, 0, a); else textEditor(p, x, y); return; }
+    const a = g?.classList.contains('ftxt') && annById(g.dataset.id); if (a) { if (txtSel?.a === a) { clearTxtSel(); textEditor(p, 0, 0, a); } else selectTxt(p, a); } else if (txtSel) clearTxtSel(); else textEditor(p, x, y); return; }
   if (S.tool === 'note') {
     const pt = p.vp.convertToPdfPoint(x, y);
     const a = { id: uid(), page: p.num, type: 'note', color: S.color, pt, text: '', created: Date.now() };
     S.meta.annots.push(a); annsChanged([p.num]); openPop(a, e.clientX + 10, e.clientY + 10); return;
   }
   if (S.tool) return;
+  if (g?.classList.contains('ftxt')) { const a = annById(g.dataset.id); if (a && performance.now() - txtMovedAt > 400) { if (txtSel?.a === a) { clearTxtSel(); textEditor(p, 0, 0, a); } else selectTxt(p, a); } return; }
   if (g) { const a = annById(g.dataset.id); if (a) openPop(a, e.clientX + 8, e.clientY + 8); return; }
   if (selectionInfo()) return;
   const a = hitTest(p, x, y); if (a) openPop(a, e.clientX + 8, e.clientY + 8);
@@ -732,9 +734,27 @@ function textEditor(p, x, y, a = null) {
   for (const el2 of [ta, bar]) for (const t of ['pointerdown', 'click']) el2.addEventListener(t, e => { e.stopPropagation(); if (t === 'click') keep = false; });
 }
 // 텍스트 도구로 기존 텍스트를 끌어서 이동
+// 텍스트 선택: 점선 테두리 + 작은 메뉴(편집·삭제)만. 선택한 텍스트를 다시 누르면 편집, 끌면 이동
+var txtSel = null; // drawAnn이 먼저 불려도 되도록 var
+function clearTxtSel() { txtSel?.box.remove(); txtSel?.menu.remove(); txtSel = null; }
+function selectTxt(p, a) {
+  clearTxtSel();
+  const t = p.top.querySelector(`.ftxt[data-id="${a.id}"]`); if (!t) return;
+  const bb = t.getBBox(), pd = 4;
+  const box = el('div', { class: 'ftselbox', style: `left:${bb.x - pd}px;top:${bb.y - pd}px;width:${bb.width + pd * 2}px;height:${bb.height + pd * 2}px` });
+  const menu = el('div', { class: 'ftsel', role: 'menu' },
+    el('button', { text: '편집', onclick: e => { e.stopPropagation(); clearTxtSel(); textEditor(p, 0, 0, a); } }),
+    el('button', { class: 'fdel', text: '삭제', onclick: e => { e.stopPropagation(); clearTxtSel(); deleteAnn(a.id); } }));
+  for (const t2 of ['pointerdown', 'click']) menu.addEventListener(t2, e => e.stopPropagation());
+  p.div.append(box, menu);
+  menu.style.left = clamp(bb.x - pd, 0, Math.max(0, p.div.clientWidth - menu.offsetWidth)) + 'px';
+  menu.style.top = (bb.y - pd - menu.offsetHeight - 6 >= 0 ? bb.y - pd - menu.offsetHeight - 6 : bb.y + bb.height + pd + 6) + 'px';
+  txtSel = { a, p, box, menu };
+}
+document.addEventListener('pointerdown', e => { if (txtSel && !e.target.closest('.ftsel') && !e.target.closest(`.ftxt[data-id="${txtSel.a.id}"]`)) clearTxtSel(); }, true);
 let txtMove = null, txtMovedAt = -1000, txtClosedAt = -1000;
 $('#pages').addEventListener('pointerdown', e => {
-  if (S.tool !== 'text' || e.button > 0) return;
+  if ((S.tool && S.tool !== 'text') || e.button > 0) return; // 텍스트 도구이거나 도구가 꺼져 있을 때 텍스트를 끌어 이동
   const t = e.target.closest?.('.ftxt'), p = t && pageOf(t), a = t && annById(t.dataset.id); if (!a || !p) return;
   txtMove = { id: e.pointerId, a, p, t, bg: t.previousElementSibling?.classList.contains('ftxtbg') ? t.previousElementSibling : null, x: e.clientX, y: e.clientY, on: false };
 });
@@ -744,13 +764,14 @@ $('#pages').addEventListener('pointermove', e => {
   if (!m.on && Math.hypot(dx, dy) < 6) return;
   if (!m.on) { m.on = true; try { e.target.setPointerCapture?.(m.id); } catch { } }
   for (const n of [m.t, m.bg]) n?.setAttribute('transform', `translate(${dx},${dy})`);
+  if (txtSel?.a === m.a) for (const n of [txtSel.box, txtSel.menu]) n.style.transform = `translate(${dx}px,${dy}px)`;
 });
 const endTxtMove = e => {
   const m = txtMove; if (!m || e.pointerId !== m.id) return; txtMove = null; if (!m.on) return;
   txtMovedAt = performance.now();
-  if (e.type === 'pointercancel') { redrawPage(m.a.page); return; }
+  if (e.type === 'pointercancel') { redrawPage(m.a.page); clearTxtSel(); return; }
   const [vx, vy] = m.p.vp.convertToViewportPoint(m.a.pt[0], m.a.pt[1]);
-  m.a.pt = m.p.vp.convertToPdfPoint(vx + e.clientX - m.x, vy + e.clientY - m.y); annsChanged([m.a.page]);
+  m.a.pt = m.p.vp.convertToPdfPoint(vx + e.clientX - m.x, vy + e.clientY - m.y); annsChanged([m.a.page]); selectTxt(m.p, m.a);
 };
 $('#pages').addEventListener('pointerup', endTxtMove); $('#pages').addEventListener('pointercancel', endTxtMove);
 $('#pages').addEventListener('touchmove', e => { if (txtMove && e.cancelable) e.preventDefault(); }, { passive: false });
@@ -1751,7 +1772,7 @@ viewer().addEventListener('wheel', e => { // 한 쪽·두 쪽 보기: 스크롤 
 viewer().addEventListener('wheel', e => { if (S.view === 'hscroll' && !e.ctrlKey && !e.deltaX && e.deltaY) { viewer().scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
 let lastTap = null;
 $('#pages').addEventListener('pointerup', e => {
-  if (e.pointerType !== 'touch' || S.tool || !S.doc || ink || er || edgeSide(e.clientX) || e.target.closest('.lnk')) return;
+  if (e.pointerType !== 'touch' || S.tool || !S.doc || ink || er || edgeSide(e.clientX) || e.target.closest('.lnk,.ftxt,.ftsel,.ftbar,.ftxtin')) return;
   const t = performance.now();
   if (lastTap && t - lastTap.t < 320 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 30) { lastTap = null; if (S.fit === 'width' || S.fit === 'page') setScale(S.scale * 2, null); else setScale(S.scale, 'width'); }
   else lastTap = { t, x: e.clientX, y: e.clientY };
