@@ -728,7 +728,7 @@ function textEditor(p, x, y, a = null) {
     for (const b of [...cols, ...bgs]) b.classList.toggle('on', b.dataset.c === (b.classList.contains('fc') ? st.color : st.bg));
     fit(); const bh = bar.offsetHeight + 6; bar.style.left = clamp(x, 0, Math.max(0, p.div.clientWidth - bar.offsetWidth)) + 'px'; bar.style.top = (y - bh >= 0 ? y - bh : y + ta.offsetHeight + 6) + 'px';
   }
-  let done = false, keep = false;
+  let done = false, keepAt = -1e9; // 서식 막대를 누른 시각
   const fin = ok => {
     if (done) return; done = true; txtClosedAt = performance.now(); const v = ta.value.replace(/\s+$/, ''); ta.remove(); bar.remove();
     if (ok && v.trim()) { S.txt = { ...st }; localStorage.txtStyle = JSON.stringify(S.txt); } // 실제로 입력·저장한 텍스트의 서식을 다음 기본값으로 기억(앱을 다시 열어도 유지)
@@ -742,9 +742,10 @@ function textEditor(p, x, y, a = null) {
   apply(); ta.focus(); ta.addEventListener('input', () => { fit(); apply(); });
   ta.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') fin(false); else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) fin(true); });
   // 서식 막대를 누르는 동안에는 입력 칸이 포커스를 잃어도 저장하지 않는다
-  bar.addEventListener('pointerdown', e => { keep = true; e.stopPropagation(); if (e.pointerType === 'mouse') e.preventDefault(); });
-  ta.addEventListener('blur', () => setTimeout(() => { if (keep) { keep = false; if (!done) ta.focus(); return; } fin(true); }, 0));
-  for (const el2 of [ta, bar]) for (const t of ['pointerdown', 'click']) el2.addEventListener(t, e => { e.stopPropagation(); if (t === 'click') keep = false; });
+  bar.addEventListener('pointerdown', e => { keepAt = performance.now(); e.stopPropagation(); if (e.pointerType === 'mouse') e.preventDefault(); });
+  bar.addEventListener('mousedown', e => e.preventDefault()); // iPad 터치에서도 입력 칸 포커스를 뺏지 않게
+  ta.addEventListener('blur', () => setTimeout(() => { if (done) return; if (performance.now() - keepAt < 800) { ta.focus(); return; } fin(true); }, 0));
+  for (const el2 of [ta, bar]) for (const t of ['pointerdown', 'click']) el2.addEventListener(t, e => e.stopPropagation());
 }
 // 텍스트 도구로 기존 텍스트를 끌어서 이동
 // 텍스트 선택: 점선 테두리 + 작은 메뉴(편집·삭제)만. 선택한 텍스트를 다시 누르면 편집, 끌면 이동
