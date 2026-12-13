@@ -725,6 +725,7 @@ function textEditor(p, x, y, a = null) {
     if (!ok || !v.trim()) return;
     S.meta.annots.push({ id: uid(), page: p.num, type: 'text', alpha: S.opac.text, ...st, pt: p.vp.convertToPdfPoint(x, y), text: v, created: Date.now() });
     annsChanged([p.num]);
+    if (S.tool === 'text') setTool('text'); // 텍스트를 한 번 넣으면 텍스트 도구 해제
   };
   apply(); ta.focus(); ta.addEventListener('input', () => { fit(); apply(); });
   ta.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') fin(false); else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) fin(true); });

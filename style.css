@@ -739,3 +739,8 @@ body[class*="tool-"] .page .lnkLayer{display:none}
 .page .ftsel{position:absolute;z-index:7;display:flex;gap:2px;padding:3px;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:9px;box-shadow:0 3px 10px #0003;white-space:nowrap}
 .ftsel button{height:28px;padding:0 10px;border:0;border-radius:6px;background:transparent;color:inherit;font-size:13px;font-weight:600}
 .ftsel .fdel{color:#ff3b30}
+/* 가운데 도구 모음을 화면 정중앙에: 양옆 열을 같은 폭(1fr)으로. 오른쪽 버튼이 많아 모자라면 오른쪽 내용 폭을 우선 */
+@media (min-width:720px){#row1{grid-template-columns:minmax(min-content,1fr) minmax(0,auto) minmax(max-content,1fr)}}
+/* 상단 도구 줄 위아래 여백 살짝 축소 (44→40) */
+#row1{padding-top:0;padding-bottom:0}
+#row1 button,#toolrow .tool,#toolrow .grpbtn{min-height:40px}
