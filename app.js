@@ -499,7 +499,7 @@ function collectSelection() {
     const p = S.pages[i]; if (!p?.rendered) continue;
     const pr = p.div.getBoundingClientRect(), raw = [];
     for (const span of $$('span:not(.markedContent)', p.text)) {
-      const tn = span.firstChild; if (!tn || tn.nodeType !== 3) continue;
+      for (const tn of [...span.childNodes].map(n => n.nodeType === 3 ? n : n.firstChild)) { if (!tn || tn.nodeType !== 3) continue; // 검색 표시(mark)로 나뉜 글자도 포함
       // 끌어서 고른 글자 범위와 실제로 겹치는 글자만(경계가 요소 기준이어도 정확히 자른다)
       let s = 0, e = tn.length;
       if (r.comparePoint(tn, e) < 0 || r.comparePoint(tn, 0) > 0) continue;
@@ -509,6 +509,7 @@ function collectSelection() {
       const rg = document.createRange(); rg.setStart(tn, s); rg.setEnd(tn, e);
       const b = rg.getBoundingClientRect(); if (b.width < 1 || b.height < 1) continue;
       raw.push({ l: b.left - pr.left, t: b.top - pr.top, r: b.right - pr.left, b: b.bottom - pr.top });
+      }
     }
     const rects = tidyLines(raw).map(q => {
       const [x1, y1] = p.vp.convertToPdfPoint(q.l, q.t), [x2, y2] = p.vp.convertToPdfPoint(q.r, q.b);
@@ -1407,8 +1408,14 @@ function goResult(i) {
 function markHits(p) {
   const q = S.query.toLowerCase(); let k = 0; const cur = S.results[S.resIdx];
   for (const s of $$('span:not(.markedContent)', p.text)) {
-    const hit = q && s.textContent.toLowerCase().includes(q); s.classList.toggle('hit', !!hit);
-    s.classList.toggle('cur', !!hit && cur && cur.page === p.num && k === cur.n); if (hit) k++;
+    if (s.dataset.t != null) { s.textContent = s.dataset.t; delete s.dataset.t; } // 이전 검색 표시 되돌리기
+    const t = s.textContent, lo = t.toLowerCase(), hit = !!q && lo.includes(q);
+    s.classList.toggle('hit', hit); s.classList.toggle('cur', hit && !!cur && cur.page === p.num && k === cur.n);
+    if (!hit) continue; k++;
+    // 줄 전체가 아니라 검색어 부분만 <mark>로 감싸 표시
+    s.dataset.t = t; const parts = []; let i = 0, j;
+    while ((j = lo.indexOf(q, i)) >= 0) { if (j > i) parts.push(t.slice(i, j)); parts.push(el('mark', { class: 'hm', text: t.slice(j, j + q.length) })); i = j + q.length; }
+    if (i < t.length) parts.push(t.slice(i)); s.replaceChildren(...parts);
   }
 }
 $('#searchIn').addEventListener('keydown', e => {
