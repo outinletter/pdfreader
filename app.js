@@ -610,7 +610,7 @@ function openPop(a, cx, cy) {
     el('div', { class: 'ph' }, el('b', { text: `${TYPE_LABEL[a.type]} · ${a.page}쪽` }), el('button', { 'aria-label': '닫기', text: '✕', onclick: closePop })),
     el('div', { class: 'grp' }, ...COLORS.map(c => el('button', { class: 'swatch' + (a.color === c ? ' on' : ''), 'aria-label': c, onclick: ev => { a.color = c; $$('.swatch', pop).forEach(s => s.classList.remove('on')); ev.currentTarget.classList.add('on'); save(); } }, el('i', { style: `background:${c}` })))),
     a.type === 'note' ? el('span') : el('label', { class: 'oprow' }, '투명도', (() => { const r = el('input', { type: 'range', min: 10, max: 100, step: 5, 'aria-label': '투명도' }); r.value = Math.round(alphaOf(a) * 100); const o = el('output', { text: r.value + '%' }); r.addEventListener('input', () => { a.alpha = r.value / 100; o.textContent = r.value + '%'; redrawPage(a.page); save(); }); const w = el('span', { class: 'oprng' }, r, o); return w; })()),
-    NOTEXT.includes(a.type) ? el('span') : (() => { const t = el('textarea', { placeholder: a.type === 'text' ? '텍스트' : '코멘트 입력', 'aria-label': a.type === 'text' ? '텍스트' : '코멘트' }); t.value = a.text || ''; t.addEventListener('input', () => { a.text = t.value; save(); }); setTimeout(() => t.focus(), 0); return t; })(),
+    NOTEXT.includes(a.type) || TEXT_TOOLS.includes(a.type) ? el('span') : (() => { const t = el('textarea', { placeholder: a.type === 'text' ? '텍스트' : '코멘트 입력', 'aria-label': a.type === 'text' ? '텍스트' : '코멘트' }); t.value = a.text || ''; t.addEventListener('input', () => { a.text = t.value; save(); }); setTimeout(() => t.focus(), 0); return t; })(),
     el('button', { class: 'danger', text: '삭제', onclick: () => { deleteAnn(a.id); closePop(); } }),
   );
   pop.hidden = false;
