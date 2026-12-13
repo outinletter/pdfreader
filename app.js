@@ -726,12 +726,12 @@ function textEditor(p, x, y, a = null) {
     Object.assign(ta.style, { fontSize: st.size * p.vp.scale + 'px', fontWeight: st.bold ? 700 : 400, color: st.color, background: st.bg || 'rgba(255,255,255,.9)' });
     sizeOut.textContent = st.size; bBold.classList.toggle('on', st.bold);
     for (const b of [...cols, ...bgs]) b.classList.toggle('on', b.dataset.c === (b.classList.contains('fc') ? st.color : st.bg));
-    S.txt = { ...st }; localStorage.txtStyle = JSON.stringify(S.txt);
     fit(); const bh = bar.offsetHeight + 6; bar.style.left = clamp(x, 0, Math.max(0, p.div.clientWidth - bar.offsetWidth)) + 'px'; bar.style.top = (y - bh >= 0 ? y - bh : y + ta.offsetHeight + 6) + 'px';
   }
   let done = false, keep = false;
   const fin = ok => {
     if (done) return; done = true; txtClosedAt = performance.now(); const v = ta.value.replace(/\s+$/, ''); ta.remove(); bar.remove();
+    if (ok && v.trim()) { S.txt = { ...st }; localStorage.txtStyle = JSON.stringify(S.txt); } // 실제로 입력·저장한 텍스트의 서식을 다음 기본값으로 기억(앱을 다시 열어도 유지)
     if (!S.meta) return;
     if (a) { if (ok && !v.trim()) deleteAnn(a.id); else if (ok) { Object.assign(a, { text: v, ...st }); annsChanged([a.page]); } else redrawPage(a.page); return; }
     if (!ok || !v.trim()) return;
