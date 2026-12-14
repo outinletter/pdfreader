@@ -14,7 +14,7 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="stylesheet" href="lib/pdf_viewer.css">
-<link rel="stylesheet" href="style.css?v=39">
+<link rel="stylesheet" href="style.css?v=40">
 </head>
 <body>
 <div id="edgeCap" aria-hidden="true"></div>
@@ -29,10 +29,10 @@
       <span id="docTitle" class="title"></span>
     </div>
     <div class="zc" id="toolrow">
-      <button id="btnMark" class="ib grpbtn" aria-haspopup="dialog" aria-label="형광펜·밑줄·취소선·색" title="형광펜·밑줄·취소선 · 색·굵기·투명도" aria-pressed="false"><i data-icon="hl"></i><span class="cdot"></span></button>
+      <button id="btnMark" class="ib grpbtn" aria-haspopup="dialog" aria-label="형광펜·밑줄·취소선·색" title="형광펜·밑줄·취소선 · 색·굵기·투명도" aria-pressed="false"><i data-icon="hl"></i><span class="cdot"></span></button><button class="ddarrow" data-pop="#popColor" aria-haspopup="dialog" aria-label="형광펜 종류·색 고르기" title="형광펜·밑줄·취소선 · 색·굵기·투명도"><i data-icon="chevD"></i></button>
       <span class="vsep" aria-hidden="true"></span>
       <button class="tool" data-tool="ink" title="펜 (P)"><i data-icon="pencil"></i><span>펜</span><b class="cdot"></b></button>
-      <button class="ib grpbtn" data-group="shape" aria-label="도형" title="도형 (선택된 상태에서 다시 누르거나 길게 눌러 종류 선택)" aria-pressed="false"><i data-icon="rect"></i></button>
+      <button class="ib grpbtn" data-group="shape" aria-label="도형" title="도형 (선택된 상태에서 다시 누르거나 길게 눌러 종류 선택)" aria-pressed="false"><i data-icon="rect"></i></button><button class="ddarrow" data-pop="#popShape" aria-haspopup="dialog" aria-label="도형 종류 고르기" title="도형 종류"><i data-icon="chevD"></i></button>
       <button class="tool" data-tool="note" title="메모 (N)"><i data-icon="note"></i><span>메모</span></button>
       <button class="tool" data-tool="text" title="텍스트 (T)"><i data-icon="text"></i><span>텍스트</span></button>
       <button class="tool" data-tool="eraser" title="지우개 (E)"><i data-icon="eraser"></i><span>지우개</span></button>
@@ -46,7 +46,7 @@
       <button id="btnSearch" class="ib" aria-label="검색" title="검색 (Ctrl+F)"><i data-icon="search"></i></button>
       <button id="btnAutoBm" class="tb" aria-label="자동 북마크 생성" title="제목·소제목을 찾아 북마크 자동 생성 (비행 패키지는 CFP PLAN·NOTAM 등 섹션별)"><i data-icon="autobm"></i><span>자동 북마크</span></button>
       <span class="vsep" aria-hidden="true"></span>
-      <button id="btnView" class="ib" aria-haspopup="menu" aria-label="보기·설정 메뉴" title="보기·설정"><i data-icon="more"></i></button>
+      <button id="btnView" class="ib" aria-haspopup="menu" aria-label="보기·설정 메뉴" title="보기·설정"><i data-icon="more"></i></button><button id="btnAbout" class="ib" aria-label="앱 정보" title="앱 정보·기능 설명"><i data-icon="info"></i></button>
       <button id="btnRot" hidden aria-hidden="true" tabindex="-1">⟳</button>
       <button id="btnNight" hidden aria-hidden="true" tabindex="-1">☾</button>
       <button id="btnSave" hidden aria-hidden="true" tabindex="-1">PDF 저장</button>
@@ -140,6 +140,6 @@ addEventListener('load', function () { setTimeout(function () {
     : '새로고침(Ctrl+Shift+R)하거나 사이트 데이터를 지운 뒤 다시 시도하세요. 구형 브라우저에서는 지원되지 않을 수 있습니다.') + '</div>');
 }, 2500); });
 </script>
-<script type="module" src="app.js?v=39"></script>
+<script type="module" src="app.js?v=40"></script>
 </body>
 </html>

@@ -28,7 +28,7 @@ function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.ad
 /* ---------- 아이콘 (SVG, 외부 리소스 없음) ---------- */
 const ICONS = {
   panel: 'M4 5h16v14H4z M9 5v14', plus: 'M12 5v14M5 12h14', minus: 'M5 12h14',
-  chevL: 'M15 6l-6 6 6 6', chevR: 'M9 6l6 6-6 6', chevD: 'M6 9l6 6 6-6',
+  chevL: 'M15 6l-6 6 6 6', chevR: 'M9 6l6 6-6 6', chevD: 'M6 9l6 6 6-6', info: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M12 11v6 M12 7.5v.5',
   star: 'M12 3.5l2.6 5.4 5.9.8-4.3 4.2 1 5.9-5.2-2.8-5.2 2.8 1-5.9L3.5 9.7l5.9-.8z',
   search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14z M20 20l-4-4',
   pencil: 'M4 20l1-4L16 5l3 3L8 19z M14 7l3 3',
@@ -1756,20 +1756,16 @@ function buildVMenu() {
   m.replaceChildren(
     head('보기 방식'),
     it('2쪽 연속 스크롤', S.view === 'grid2', () => setView('grid2')),
-    head('두 쪽 보기'),
-    it('표지 단독', S.cover, () => { if (!S.doc) return; S.cover = !S.cover; S.meta.cover = S.cover; saveMeta(); if (S.view === 'spread') relayoutKeep(); }, 'menuitemcheckbox'),
-    it('오른쪽→왼쪽', S.rtl, () => { if (!has) return; S.rtl = !S.rtl; S.meta.rtl = S.rtl; saveMeta(); applyView(); }, 'menuitemcheckbox'),
-    head('쪽 넘김'),
-    it('모서리 탭', S.edge, () => { S.edge = !S.edge; localStorage.edge = S.edge ? '1' : '0'; applyEdge(); }, 'menuitemcheckbox'),
     head('필기'),
     it('펜슬로만 그리기', S.penOnly, () => { S.penOnly = !S.penOnly; localStorage.penonly = S.penOnly ? '1' : '0'; document.body.classList.toggle('penonly', S.penOnly); }, 'menuitemcheckbox'),
     head('화면'),
     act('도구 숨기기', toggleChrome),
     act('테마: ' + THEME_LABEL[S.theme], () => { $('#btnNight').click(); }),
     act('회전', () => $('#btnRot').click()),
-    act('전체 화면', toggleFullscreen),
     head('문서'),
+    act('저장된 문서 (보관함)', () => setTab('lib', true)),
     act('문서 정보', showInfo),
+    act('앱 정보', showAbout),
   );
   m.hidden = false;
   const r = $('#btnView').getBoundingClientRect();
@@ -1793,6 +1789,24 @@ $('#btnView').onclick = () => { if ($('#vmenu').hidden) buildVMenu(); else $('#v
 document.addEventListener('pointerdown', e => { if (!$('#vmenu').hidden && !e.target.closest('#vmenu,#btnView')) $('#vmenu').hidden = true; });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') $('#vmenu').hidden = true; });
 const pdfDate = s => { const m = /D:(\d{4})(\d\d)(\d\d)(\d\d)?(\d\d)?/.exec(s || ''); return m ? `${m[1]}-${m[2]}-${m[3]}${m[4] ? ` ${m[4]}:${m[5] || '00'}` : ''}` : ''; };
+function showAbout() {
+  const feats = [
+    ['읽기', '연속·한 쪽·2쪽 스크롤 보기, 핀치 확대(최대 200%), 문서 안 링크 이동, 여러 문서 탭(길게 눌러 순서 변경)'],
+    ['목차·북마크', 'PDF 목차, 직접 만드는 북마크, 제목·소제목(1.1 등) 자동 북마크, 비행 서류는 CFP PLAN·NOTAM 등 섹션별'],
+    ['주석', '형광펜·밑줄·취소선, 펜, 도형, 메모, 텍스트(서식 막대), 지우개 · 도구별 마지막 색과 굵기 기억'],
+    ['검색', '문서 전체 검색, 검색어만 표시, 결과 사이 이동'],
+    ['보관함', '열어 본 문서와 주석·북마크를 기기에 저장해 오프라인에서도 다시 열기 (⋯ → 저장된 문서)'],
+    ['저장', '주석을 넣은 PDF 내보내기, 주석 JSON 내보내기·가져오기'],
+    ['개인정보', '문서는 기기 안에서만 처리하며 외부로 보내지 않습니다'],
+  ];
+  const d = el('dialog', { class: 'info about' }, el('h3', { text: 'PDF 리더' }),
+    el('div', { class: 'irow' }, el('span', { text: '개발' }), el('b', { text: 'outinletter' })),
+    el('div', { class: 'irow' }, el('span', { text: '버전' }), el('b', { text: 'v' + ($('script[src*="app.js"]')?.src.match(/v=(\d+)/)?.[1] || '-') })),
+    el('h4', { text: '기능' }), ...feats.map(f => el('div', { class: 'irow' }, el('span', { text: f[0] }), el('b', { text: f[1] }))),
+    el('button', { class: 'tb', text: '닫기', onclick: () => d.close() }));
+  d.addEventListener('close', () => d.remove()); document.body.append(d); d.showModal();
+}
+$('#btnAbout').onclick = showAbout;
 async function showInfo() {
   if (!S.doc) { toast('열린 문서가 없습니다'); return; }
   const { info = {} } = await S.doc.getMetadata().catch(() => ({}));
@@ -1877,15 +1891,16 @@ for (const [g, G] of Object.entries(GROUPS)) {
   for (const t of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(t, () => clearTimeout(timer));
   b.addEventListener('contextmenu', e => { e.preventDefault(); clearTimeout(timer); if ($(G.pop).hidden) openTPop(G.pop, b); long = true; });
   // 처음 누르면 도구 선택, 선택된 상태에서 다시 누르면 종류 선택(같은 것을 고르면 끔)
-  b.addEventListener('click', () => { if (long) { long = false; return; } if (G.tools.includes(S.tool)) openTPop(G.pop, b); else { closePops(); setTool(G.last); } });
+  b.addEventListener('click', () => { if (long) { long = false; return; } closePops(); setTool(G.tools.includes(S.tool) ? S.tool : G.last); }); // 다시 누르면 해제
 }
-$('#btnMark').onclick = e => openTPop('#popColor', e.currentTarget);
+$('#btnMark').onclick = () => { closePops(); setTool(TEXT_TOOLS.includes(S.tool) ? S.tool : markLast); }; // 마지막 형광펜 도구 켜기/끄기
+$$('#toolrow .ddarrow').forEach(a => { a.onclick = () => openTPop(a.dataset.pop, a.previousElementSibling); }); // 종류·색은 오른쪽 화살표로
 $('#btnViewMode').onclick = e => openTPop('#popView', e.currentTarget);
 $('#popShape').addEventListener('click', e => { if (e.target.closest('.tool')) { closePops(); syncToolbar(); } });
 $('#popColor').addEventListener('click', e => { if (e.target.closest('.tool')) syncToolbar(); }); // 도구를 고른 뒤 색도 바로 고를 수 있게 열어 둔다 (바깥을 누르면 닫힘)
 document.addEventListener('click', () => requestAnimationFrame(syncToolbar));
 document.addEventListener('keyup', () => requestAnimationFrame(syncToolbar));
-document.addEventListener('pointerdown', e => { if (!e.target.closest('.tpop,.grpbtn,#btnViewMode')) closePops(); }, true);
+document.addEventListener('pointerdown', e => { if (!e.target.closest('.tpop,.grpbtn,.ddarrow,#btnViewMode')) closePops(); }, true);
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closePops(); });
 syncToolbar();
 
