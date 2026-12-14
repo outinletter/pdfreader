@@ -760,7 +760,7 @@ body.tool-ink .page .lnkLayer,body.tool-rect .page .lnkLayer,body.tool-ellipse .
 .dtab.on .dl{font-weight:700}
 /* 묶음 도구 오른쪽 드롭다운 화살표: 본 버튼은 켜기/끄기, 화살표는 종류·색 고르기 */
 #toolrow .grpbtn::after{display:none}
-#toolrow .ddarrow{min-width:0;width:16px;min-height:40px;padding:0;margin-left:-6px;border:0;background:transparent;display:inline-grid;place-items:center;color:var(--mut)}
+#toolrow .ddarrow{min-width:0;width:16px;min-height:40px;padding:0;margin-left:1px;position:relative;z-index:1;border:0;background:transparent;display:inline-grid;place-items:center;color:var(--mut)}
 #toolrow .ddarrow .ic{width:14px;height:14px}
 /* 앱 정보 */
 dialog.info.about h4{margin:12px 0 4px;font-size:13px;color:var(--mut)}
