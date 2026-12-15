@@ -1800,7 +1800,7 @@ function showAbout() {
     ['개인정보', '문서는 기기 안에서만 처리하며 외부로 보내지 않습니다'],
   ];
   const d = el('dialog', { class: 'info about' }, el('h3', { text: 'PDF 리더' }),
-    el('div', { class: 'irow' }, el('span', { text: '개발' }), el('b', { text: 'outinletter' })),
+    el('div', { class: 'irow' }, el('span', { text: '개발' }), el('b', { text: 'BS Jeon' })),
     el('div', { class: 'irow' }, el('span', { text: '버전' }), el('b', { text: 'v' + ($('script[src*="app.js"]')?.src.match(/v=(\d+)/)?.[1] || '-') })),
     el('h4', { text: '기능' }), ...feats.map(f => el('div', { class: 'irow' }, el('span', { text: f[0] }), el('b', { text: f[1] }))),
     el('button', { class: 'tb', text: '닫기', onclick: () => d.close() }));
