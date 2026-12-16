@@ -1926,3 +1926,14 @@ window.addEventListener('pointerup', e => {
 }, true);
 // 넘김 탭 뒤의 클릭·두 번 탭 글자 선택(파란 음영)을 막는다
 viewer().addEventListener('touchend', e => { if (performance.now() - edgeTurned < 100 && e.cancelable) e.preventDefault(); }, { passive: false });
+
+// 텍스트 하이라이터에서 넘어온 경우에만 돌아가기 버튼을 보여 준다.
+if (sessionStorage.fromHighlighter) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.id = 'btnBackHL';
+  b.textContent = '✕';
+  b.setAttribute('aria-label', '텍스트 하이라이터로 돌아가기');
+  b.onclick = () => { delete sessionStorage.fromHighlighter; location.assign('/texthighlighter/'); };
+  document.body.append(b);
+}
