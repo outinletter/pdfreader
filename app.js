@@ -688,7 +688,7 @@ $('#pages').addEventListener('click', e => {
   const g = e.target.closest?.('.note,.cmt,.ftxt');
   if (S.tool === 'eraser') return;
   if (S.tool === 'text') { if (performance.now() - Math.max(txtMovedAt, txtClosedAt) < 400) return; // 이동 직후·편집을 마치려고 바깥을 누른 경우엔 새 칸을 만들지 않음
-    const a = g?.classList.contains('ftxt') && annById(g.dataset.id); if (a) { if (txtSel?.a === a) { clearTxtSel(); textEditor(p, 0, 0, a); } else selectTxt(p, a); } else if (txtSel) clearTxtSel(); else textEditor(p, x, y); return; }
+    const a = g?.classList.contains('ftxt') && annById(g.dataset.id); if (a) { if (txtSel?.a === a) { clearTxtSel(); textEditor(p, 0, 0, a); } else selectTxt(p, a); } else if (txtSel) { clearTxtSel(); releaseTxtTool(); } else textEditor(p, x, y); return; }
   if (S.tool === 'note') {
     const pt = p.vp.convertToPdfPoint(x, y);
     const a = { id: uid(), page: p.num, type: 'note', color: S.color, pt, text: '', created: Date.now() };
@@ -704,6 +704,7 @@ $('#pages').addEventListener('click', e => {
 // 마지막 서식을 다음 텍스트 기본값으로 기억. 기존 텍스트를 누르면 그 자리에서 편집, 끌면 이동. 칸 밖을 누르면 저장 (Esc 취소, Ctrl/⌘+Enter 저장)
 const TXT_SIZES = [8, 10, 12, 14, 16, 18, 20, 24, 28, 36, 48], TXT_COLORS = ['#1c1c1e', '#f28b9b', '#7fa8e8', '#73c69a', '#f2a65e', '#a990e0'], TXT_BGS = ['', '#ffffff', '#fff3a3', '#ffd9e1', '#d9e8ff', '#d7f2e2']; // 글자·배경 파스텔톤 (검정은 가독성용으로 유지)
 try { S.txt = { size: 14, bold: false, color: '#1c1c1e', bg: '', ...JSON.parse(localStorage.txtStyle || '{}') }; } catch { S.txt = { size: 14, bold: false, color: '#1c1c1e', bg: '' }; }
+const releaseTxtTool = () => { if (S.tool === 'text') setTool('text'); }; // 텍스트 도구 해제(setTool은 토글)
 function textEditor(p, x, y, a = null) {
   const st = a ? { size: a.size, bold: !!a.bold, color: a.color, bg: a.bg || '' } : { ...S.txt };
   if (a) { // 편집하는 동안 원래 글자(와 배경)는 숨긴다
@@ -736,11 +737,11 @@ function textEditor(p, x, y, a = null) {
     if (done) return; done = true; txtClosedAt = performance.now(); const v = ta.value.replace(/\s+$/, ''); ta.remove(); bar.remove();
     if (ok && v.trim()) { S.txt = { ...st }; localStorage.txtStyle = JSON.stringify(S.txt); } // 실제로 입력·저장한 텍스트의 서식을 다음 기본값으로 기억(앱을 다시 열어도 유지)
     if (!S.meta) return;
-    if (a) { if (ok && !v.trim()) deleteAnn(a.id); else if (ok) { Object.assign(a, { text: v, ...st }); annsChanged([a.page]); } else redrawPage(a.page); return; }
+    if (a) { if (ok && !v.trim()) deleteAnn(a.id); else if (ok) { Object.assign(a, { text: v, ...st }); annsChanged([a.page]); } else redrawPage(a.page); if (ok) releaseTxtTool(); return; }
     if (!ok || !v.trim()) return;
     S.meta.annots.push({ id: uid(), page: p.num, type: 'text', alpha: S.opac.text, ...st, pt: p.vp.convertToPdfPoint(x, y), text: v, created: Date.now() });
     annsChanged([p.num]);
-    if (S.tool === 'text') setTool('text'); // 텍스트를 한 번 넣으면 텍스트 도구 해제
+    releaseTxtTool(); // 텍스트를 한 번 넣으면 텍스트 도구 해제
   };
   apply(); ta.focus(); ta.addEventListener('input', () => { fit(); apply(); });
   ta.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') fin(false); else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) fin(true); });
