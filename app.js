@@ -816,24 +816,22 @@ const endTxtMove = e => {
 $('#pages').addEventListener('pointerup', endTxtMove); $('#pages').addEventListener('pointercancel', endTxtMove);
 $('#pages').addEventListener('touchmove', e => { if (txtMove && e.cancelable) e.preventDefault(); }, { passive: false });
 // 펜·도형 (길게 누르거나 Shift: 정사각형·정원·45° 직선 / 펜은 직선으로 펴기)
-S.penOnly = localStorage.penonly === '1'; document.body.classList.toggle('penonly', S.penOnly);
-// 처음 Apple Pencil(pen 입력)이 감지되면 '펜슬로만 그리기'를 자동으로 켜서, 도구를 쓰는 동안 손가락은 스크롤만 한다.
-// 사용자가 메뉴에서 직접 끄거나 켠 적이 있으면(localStorage.penonly가 있으면) 그 선택을 따른다.
-addEventListener('pointerdown', e => {
-  if (e.pointerType !== 'pen' || localStorage.penonly != null) return;
-  S.penOnly = true; localStorage.penonly = '1'; document.body.classList.add('penonly'); toast('Apple Pencil 감지: 도구를 쓸 때 손가락은 스크롤합니다 (⋯ 메뉴 > 펜슬로만 그리기에서 끌 수 있음)');
-}, true);
-let lastPen = 0;
-$('#pages').addEventListener('pointerdown', e => { if (e.pointerType === 'pen') lastPen = performance.now(); }, true);
-$('#pages').addEventListener('pointermove', e => { if (e.pointerType === 'pen') lastPen = performance.now(); }, true);
-const rejectTouch = e => e.pointerType === 'touch' && (S.penOnly || performance.now() - lastPen < 900);
+S.penOnly = localStorage.penForce === '1'; // 수동 옵션: 켜면 펜슬 사용 여부와 관계없이 손가락은 항상 스크롤(예전 penonly 키는 자동 감지로 저장됐던 값이라 무시)
+ document.body.classList.toggle('penonly', S.penOnly);
+// 펜슬을 쓰는 중(마지막 펜 입력 후 PEN_HOLD ms 이내)에는 손가락=스크롤, 펜슬을 쓰지 않을 때는 손가락도 도구를 쓸 수 있다
+const PEN_HOLD = 3000; let lastPen = -1e9, penDown = false;
+const penTouch = e => { if (e.pointerType === 'pen') { lastPen = performance.now(); if (e.type === 'pointerdown') penDown = true; } };
+for (const t of ['pointerdown', 'pointermove', 'pointerenter']) addEventListener(t, penTouch, true);
+for (const t of ['pointerup', 'pointercancel']) addEventListener(t, e => { if (e.pointerType === 'pen') { penDown = false; lastPen = performance.now(); } }, true);
+const penActive = () => S.penOnly || performance.now() - lastPen < PEN_HOLD;
+const rejectTouch = e => e.pointerType === 'touch' && penActive();
 // 펜슬로만 그리기: 도구를 쓰는 동안 손가락 한 개는 문서를 스크롤한다.
 // (그리는 면은 touch-action:none이라 브라우저가 대신 스크롤하지 못하므로 직접 옮긴다. 펜슬은 touchType 'stylus'라 제외)
 let fingerPan = null;
 const isFinger = t => t.touchType !== 'stylus';
 $('#pages').addEventListener('touchstart', e => {
   const t = e.touches[0];
-  fingerPan = S.penOnly && S.tool && !ink && e.touches.length === 1 && isFinger(t) && performance.now() - lastPen > 900 ? { x: t.clientX, y: t.clientY } : null;
+  fingerPan = S.tool && penActive() && !ink && !penDown && e.touches.length === 1 && isFinger(t) ? { x: t.clientX, y: t.clientY } : null;
 }, { passive: true });
 $('#pages').addEventListener('touchmove', e => {
   const t = e.touches[0]; if (!fingerPan || e.touches.length !== 1 || !isFinger(t)) { fingerPan = null; return; }
@@ -1742,7 +1740,7 @@ function caretAt(x, y) {
 }
 $('#pages').addEventListener('pointerdown', e => {
   if (e.pointerType === 'mouse' || !TEXT_TOOLS.includes(S.tool) || textDrag || !e.isPrimary && e.pointerType === 'touch') return;
-  if (e.pointerType === 'touch' && S.penOnly) return;
+  if (e.pointerType === 'touch' && penActive()) return;
   const page = e.target.closest('.page'); if (!page) return;
   textDrag = { id: e.pointerId, start: caretAt(e.clientX, e.clientY), moved: false, page, sl: viewer().scrollLeft, st: viewer().scrollTop };
   getSelection().removeAllRanges();
@@ -1785,7 +1783,7 @@ const holdPage = () => { const d = textDrag, v = viewer(); if (!d) return; if (v
 viewer().addEventListener('scroll', holdPage);
 $('#pages').addEventListener('touchmove', e => {
   if (!TEXT_TOOLS.includes(S.tool) || fingers(e).length > 1) return;
-  if (S.penOnly && ![...e.changedTouches].some(x => x.touchType === 'stylus')) return;
+  if (penActive() && ![...e.changedTouches].some(x => x.touchType === 'stylus')) return;
   if (e.cancelable) e.preventDefault();
 }, { passive: false });
 
@@ -1800,7 +1798,7 @@ function buildVMenu() {
     head('보기 방식'),
     it('2쪽 연속 스크롤', S.view === 'grid2', () => setView('grid2')),
     head('필기'),
-    it('펜슬로만 그리기', S.penOnly, () => { S.penOnly = !S.penOnly; localStorage.penonly = S.penOnly ? '1' : '0'; document.body.classList.toggle('penonly', S.penOnly); }, 'menuitemcheckbox'),
+    it('손가락은 항상 스크롤 (펜슬로만 그리기)', S.penOnly, () => { S.penOnly = !S.penOnly; localStorage.penForce = S.penOnly ? '1' : '0'; document.body.classList.toggle('penonly', S.penOnly); }, 'menuitemcheckbox'),
     head('화면'),
     act('도구 숨기기', toggleChrome),
     act('테마: ' + THEME_LABEL[S.theme], () => { $('#btnNight').click(); }),
