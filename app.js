@@ -249,8 +249,15 @@ function layout(keep = false) {
     releaseDom(p, keep && S.rendered.has(p.num - 1));
   }
   if (keep) setTimeout(() => { for (const p of S.pages) if (!S.rendered.has(p.num - 1)) p.cv.replaceChildren(); }, 1500);
-  S.rendered.clear(); applyView(); updateFlags(); updateZoomUi(); updateVisible();
+  S.rendered.clear(); applyView(); updateFlags(); updateZoomUi(); updateVisible(); updateNoX();
 }
+// 문서가 화면 너비 안에 들어오면 좌우로 움직이지 않게 한다(가로 스크롤 보기는 제외)
+function updateNoX() {
+  const v = $('#viewer'); if (!v) return;
+  const nox = S.view !== 'hscroll' && v.scrollWidth <= v.clientWidth + 2;
+  v.classList.toggle('nox', nox); if (nox && v.scrollLeft) v.scrollLeft = 0;
+}
+{ const ro = new ResizeObserver(updateNoX); ro.observe($('#pages')); ro.observe($('#viewer')); }
 function releaseDom(p, keepCv = false) {
   if (!keepCv) p.cv.replaceChildren(); p.text.replaceChildren(); p.lnk?.replaceChildren(); p.below.replaceChildren(); p.top.replaceChildren(); p.rendered = false;
 }
