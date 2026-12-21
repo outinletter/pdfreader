@@ -795,6 +795,12 @@ $('#pages').addEventListener('pointerup', endTxtMove); $('#pages').addEventListe
 $('#pages').addEventListener('touchmove', e => { if (txtMove && e.cancelable) e.preventDefault(); }, { passive: false });
 // 펜·도형 (길게 누르거나 Shift: 정사각형·정원·45° 직선 / 펜은 직선으로 펴기)
 S.penOnly = localStorage.penonly === '1'; document.body.classList.toggle('penonly', S.penOnly);
+// 처음 Apple Pencil(pen 입력)이 감지되면 '펜슬로만 그리기'를 자동으로 켜서, 도구를 쓰는 동안 손가락은 스크롤만 한다.
+// 사용자가 메뉴에서 직접 끄거나 켠 적이 있으면(localStorage.penonly가 있으면) 그 선택을 따른다.
+addEventListener('pointerdown', e => {
+  if (e.pointerType !== 'pen' || localStorage.penonly != null) return;
+  S.penOnly = true; localStorage.penonly = '1'; document.body.classList.add('penonly'); toast('Apple Pencil 감지: 도구를 쓸 때 손가락은 스크롤합니다 (⋯ 메뉴 > 펜슬로만 그리기에서 끌 수 있음)');
+}, true);
 let lastPen = 0;
 $('#pages').addEventListener('pointerdown', e => { if (e.pointerType === 'pen') lastPen = performance.now(); }, true);
 $('#pages').addEventListener('pointermove', e => { if (e.pointerType === 'pen') lastPen = performance.now(); }, true);
