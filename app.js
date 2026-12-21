@@ -512,6 +512,9 @@ function collectSelection() {
       if (r.comparePoint(tn, e) < 0 || r.comparePoint(tn, 0) > 0) continue;
       if (tn === r.startContainer) s = r.startOffset;
       if (tn === r.endContainer) e = r.endOffset;
+      // 글자 위치 오차로 단어의 첫·끝 글자 한 개가 빠지는 것을 막는다: 경계가 단어 안쪽 한 글자 이내면 단어 끝까지 포함
+      if (tn === r.startContainer) { let w = s; while (w > 0 && /\S/.test(tn.data[w - 1])) w--; if (s - w <= 1) s = w; }
+      if (tn === r.endContainer) { let w = e; while (w < tn.length && /\S/.test(tn.data[w])) w++; if (w - e <= 1) e = w; }
       if (e <= s || !tn.data.slice(s, e).trim()) continue;
       const rg = document.createRange(); rg.setStart(tn, s); rg.setEnd(tn, e);
       const b = rg.getBoundingClientRect(); if (b.width < 1 || b.height < 1) continue;
