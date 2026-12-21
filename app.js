@@ -521,7 +521,8 @@ function collectSelection() {
       raw.push({ l: b.left - pr.left, t: b.top - pr.top, r: b.right - pr.left, b: b.bottom - pr.top });
       }
     }
-    const rects = tidyLines(raw).map(q => {
+    // 글자층 위치가 실제 글자보다 오른쪽으로 치우쳐 첫 글자 왼쪽이 덜 칠해지므로, 줄 양끝을 글자 높이에 비례해 조금 넓힌다
+    const rects = tidyLines(raw).map(q => { const hh = q.b - q.t; return { ...q, l: q.l - hh * 0.18, r: q.r + hh * 0.06 }; }).map(q => {
       const [x1, y1] = p.vp.convertToPdfPoint(q.l, q.t), [x2, y2] = p.vp.convertToPdfPoint(q.r, q.b);
       return [Math.min(x1, x2), Math.min(y1, y2), Math.max(x1, x2), Math.max(y1, y2)];
     });
