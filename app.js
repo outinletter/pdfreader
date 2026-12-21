@@ -812,6 +812,20 @@ let lastPen = 0;
 $('#pages').addEventListener('pointerdown', e => { if (e.pointerType === 'pen') lastPen = performance.now(); }, true);
 $('#pages').addEventListener('pointermove', e => { if (e.pointerType === 'pen') lastPen = performance.now(); }, true);
 const rejectTouch = e => e.pointerType === 'touch' && (S.penOnly || performance.now() - lastPen < 900);
+// 펜슬로만 그리기: 도구를 쓰는 동안 손가락 한 개는 문서를 스크롤한다.
+// (그리는 면은 touch-action:none이라 브라우저가 대신 스크롤하지 못하므로 직접 옮긴다. 펜슬은 touchType 'stylus'라 제외)
+let fingerPan = null;
+const isFinger = t => t.touchType !== 'stylus';
+$('#pages').addEventListener('touchstart', e => {
+  const t = e.touches[0];
+  fingerPan = S.penOnly && S.tool && !ink && e.touches.length === 1 && isFinger(t) && performance.now() - lastPen > 900 ? { x: t.clientX, y: t.clientY } : null;
+}, { passive: true });
+$('#pages').addEventListener('touchmove', e => {
+  const t = e.touches[0]; if (!fingerPan || e.touches.length !== 1 || !isFinger(t)) { fingerPan = null; return; }
+  const v = viewer(); v.scrollLeft -= t.clientX - fingerPan.x; v.scrollTop -= t.clientY - fingerPan.y; fingerPan.x = t.clientX; fingerPan.y = t.clientY;
+  if (e.cancelable) e.preventDefault();
+}, { passive: false });
+$('#pages').addEventListener('touchend', () => { fingerPan = null; }, { passive: true });
 const STEP = Math.PI / 4;
 function snapShape(kind, A, B) {
   const dx = B[0] - A[0], dy = B[1] - A[1];

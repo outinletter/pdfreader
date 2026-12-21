@@ -237,7 +237,6 @@ body.sbhide.hasdoc:not(.immersive) #sideHandle{display:block}
 #ecur{position:fixed;pointer-events:none;border:1.5px solid var(--fg);background:rgba(127,127,127,.18);border-radius:50%;transform:translate(-50%,-50%);z-index:60}
 body.tool-eraser .page{touch-action:none;cursor:none}
 body.tool-line .page svg.top{touch-action:none}
-body.penonly .page,body.penonly .page svg.top{touch-action:pan-x pan-y !important}
 
 .vmodes{display:inline-flex;margin-right:4px}
 @media (max-width:760px){.vmodes{display:none}}
@@ -567,7 +566,6 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
 
 /* 글자 도구: 손가락 끌기도 선택(칠하기). 'Pencil로만' 설정이면 손가락은 스크롤. 두 손가락 핀치는 앱이 처리 */
 body.tool-hl .page,body.tool-ul .page,body.tool-st .page{touch-action:none;-webkit-touch-callout:none}
-body.penonly.tool-hl .page,body.penonly.tool-ul .page,body.penonly.tool-st .page{touch-action:pan-x pan-y}
 
 /* ===== 한 줄 도구 모음 ===== */
 #row1{grid-template-columns:auto minmax(0,1fr) auto;gap:2px}
