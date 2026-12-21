@@ -116,7 +116,7 @@ function loadTab(t) {
   for (const p of S.pages) p.div.classList.remove('flash');
   renderOutline(); buildThumbs(); renderBms(); renderAnnList(); updateBmBtn(); updateOutlineActive(); updateZoomUi(); updateUndoUi();
   if (S.tab === 'lib') renderLib();
-  renderTabs(); persistTabs();
+  restoreTool(S.meta); renderTabs(); persistTabs();
 }
 function activateTab(t) { if (t === activeTab) return; stashActive(); loadTab(t); viewer().focus(); }
 function closeTab(t) {
@@ -221,7 +221,7 @@ async function openDoc(id, blob, meta) {
   fitIfNeeded(); layout();
   $('#viewer').scrollTop = 0;
   gotoPage(clamp(meta.lastPage || 1, 1, n), null, true);
-  buildThumbs(); loadOutline(); renderBms(); renderAnnList(); renderLib(); updateBmBtn(); renderTabs(); persistTabs();
+  buildThumbs(); loadOutline(); renderBms(); renderAnnList(); renderLib(); updateBmBtn(); restoreTool(meta); renderTabs(); persistTabs();
   if (S.tab === 'outline' && !S.outline?.length) setTab('bms', false);
   $('#viewer').focus();
 }
@@ -631,8 +631,10 @@ function deleteAnn(id) { const i = S.meta.annots.findIndex(a => a.id === id); if
 document.addEventListener('pointerdown', e => { if (!$('#pop').hidden && !e.target.closest('#pop') && !e.target.closest('.note,.cmt,.item')) closePop(); });
 
 /* ---------- annotations: tools / click / ink ---------- */
+let restoringTool = false;
 function setTool(t) {
   S.tool = S.tool === t ? null : t;
+  if (S.meta && !restoringTool) { S.meta.tool = S.tool; saveMeta(); } // 문서별 마지막 도구 기억
   $$('.tool').forEach(b => { const on = b.dataset.tool === S.tool; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
   document.body.className = document.body.className.replace(/\btool-\w+/g, '').trim();
   if (S.tool) document.body.classList.add('tool-' + S.tool);
@@ -644,21 +646,31 @@ function setTool(t) {
   if (textTool && selectionInfo()) { makeTextAnns(S.tool, S.color); toast(TYPE_LABEL[S.tool] + ' 적용됨'); }
   else if (S.tool) getSelection().removeAllRanges();
   hideSelBar();
-  if (S.tool) toast({ hl: '형광펜: 글자를 드래그하세요', ul: '밑줄: 글자를 드래그하세요', st: '취소선: 글자를 드래그하세요', note: '메모: 놓을 위치를 누르세요', ink: '펜: 화면에 그리세요', rect: '사각형: 끌어서 그리세요', ellipse: '원: 끌어서 그리세요', arrow: '화살표: 시작점에서 끝점까지 끄세요', line: '직선: 끌어서 그리세요 (길게 누르면 45° 보정)', eraser: '지우개: 지울 곳을 문지르세요', text: '텍스트: 넣을 위치를 누르세요 · 누르면 편집, 끌면 이동' }[S.tool]);
+  if (S.tool && !restoringTool) toast({ hl: '형광펜: 글자를 드래그하세요', ul: '밑줄: 글자를 드래그하세요', st: '취소선: 글자를 드래그하세요', note: '메모: 놓을 위치를 누르세요', ink: '펜: 화면에 그리세요', rect: '사각형: 끌어서 그리세요', ellipse: '원: 끌어서 그리세요', arrow: '화살표: 시작점에서 끝점까지 끄세요', line: '직선: 끌어서 그리세요 (길게 누르면 45° 보정)', eraser: '지우개: 지울 곳을 문지르세요', text: '텍스트: 넣을 위치를 누르세요 · 누르면 편집, 끌면 이동' }[S.tool]);
 }
 $$('.tool').forEach(b => b.onclick = () => setTool(b.dataset.tool));
+// 문서를 열거나 탭을 바꿀 때 그 문서에서 마지막으로 쓴 도구로 되돌린다(저장된 적 없는 문서는 현재 도구 유지)
+function restoreTool(meta) {
+  if (!meta || meta.tool === undefined) return;
+  const want = meta.tool || null; restoringTool = true;
+  try { if (S.tool && S.tool !== want) setTool(S.tool); if (want && S.tool !== want) setTool(want); if (!want) applyToolStyle(S.tool); } finally { restoringTool = false; }
+  syncToolbar();
+}
 $('#penW').onchange = e => { S.penW = +e.target.value; rememberToolStyle(); }; $('#penW').style.display = 'none';
 // 도구별 마지막 색·굵기를 기억(앱을 다시 열어도 유지). 투명도는 S.opac, 텍스트 서식은 S.txt 에 따로 저장됨
 const STYLE_TOOLS = [...TEXT_TOOLS, 'ink', ...SHAPES, 'note'];
 try { S.ts = JSON.parse(localStorage.toolStyle || '{}'); } catch { S.ts = {}; }
-function rememberToolStyle() { if (!STYLE_TOOLS.includes(S.tool)) return; S.ts[S.tool] = { color: S.color, penW: S.penW }; localStorage.toolStyle = JSON.stringify(S.ts); }
+function rememberToolStyle() { // 도구별 마지막 색·굵기: 문서마다 따로 기억(meta.ts), 새 문서의 기본값용으로 전역(localStorage)에도 저장
+  if (!STYLE_TOOLS.includes(S.tool)) return; S.ts[S.tool] = { color: S.color, penW: S.penW }; localStorage.toolStyle = JSON.stringify(S.ts);
+  if (S.meta) { (S.meta.ts ||= {})[S.tool] = { color: S.color, penW: S.penW }; saveMeta(); }
+}
 function applyToolStyle(t) {
-  const st = S.ts[t]; if (!st) return;
+  const st = S.meta?.ts?.[t] || S.ts[t]; if (!st) return;
   if (COLORS.includes(st.color)) S.color = st.color; if (st.penW) S.penW = st.penW;
   $$('#colors .swatch').forEach((b, i) => { const on = COLORS[i] === S.color; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
   $('#penW').value = S.penW;
 }
-const toolColor = t => S.ts[t]?.color || COLORS[0];
+const toolColor = t => S.meta?.ts?.[t]?.color || S.ts[t]?.color || COLORS[0];
 function syncOpac() { const v = Math.round(S.opac[S.tool] * 100); $('#opac').value = v; $('#opacV').textContent = v + '%'; }
 $('#opac').addEventListener('input', e => { $('#opacV').textContent = e.target.value + '%'; });
 $('#opac').addEventListener('change', e => {
