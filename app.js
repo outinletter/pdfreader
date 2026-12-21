@@ -817,29 +817,6 @@ const endTxtMove = e => {
 $('#pages').addEventListener('pointerup', endTxtMove); $('#pages').addEventListener('pointercancel', endTxtMove);
 $('#pages').addEventListener('touchmove', e => { if (txtMove && e.cancelable) e.preventDefault(); }, { passive: false });
 // 펜·도형 (길게 누르거나 Shift: 정사각형·정원·45° 직선 / 펜은 직선으로 펴기)
-S.penOnly = localStorage.penForce === '1'; // 수동 옵션: 켜면 펜슬 사용 여부와 관계없이 손가락은 항상 스크롤(예전 penonly 키는 자동 감지로 저장됐던 값이라 무시)
- document.body.classList.toggle('penonly', S.penOnly);
-// 펜슬을 쓰는 중(마지막 펜 입력 후 PEN_HOLD ms 이내)에는 손가락=스크롤, 펜슬을 쓰지 않을 때는 손가락도 도구를 쓸 수 있다
-const PEN_HOLD = 3000; let lastPen = -1e9, penDown = false;
-const penTouch = e => { if (e.pointerType === 'pen') { lastPen = performance.now(); if (e.type === 'pointerdown') penDown = true; } };
-for (const t of ['pointerdown', 'pointermove', 'pointerenter']) addEventListener(t, penTouch, true);
-for (const t of ['pointerup', 'pointercancel']) addEventListener(t, e => { if (e.pointerType === 'pen') { penDown = false; lastPen = performance.now(); } }, true);
-const penActive = () => S.penOnly || performance.now() - lastPen < PEN_HOLD;
-const rejectTouch = e => e.pointerType === 'touch' && penActive();
-// 펜슬로만 그리기: 도구를 쓰는 동안 손가락 한 개는 문서를 스크롤한다.
-// (그리는 면은 touch-action:none이라 브라우저가 대신 스크롤하지 못하므로 직접 옮긴다. 펜슬은 touchType 'stylus'라 제외)
-let fingerPan = null;
-const isFinger = t => t.touchType !== 'stylus';
-$('#pages').addEventListener('touchstart', e => {
-  const t = e.touches[0];
-  fingerPan = S.tool && penActive() && !ink && !penDown && e.touches.length === 1 && isFinger(t) ? { x: t.clientX, y: t.clientY } : null;
-}, { passive: true });
-$('#pages').addEventListener('touchmove', e => {
-  const t = e.touches[0]; if (!fingerPan || e.touches.length !== 1 || !isFinger(t)) { fingerPan = null; return; }
-  const v = viewer(); v.scrollLeft -= t.clientX - fingerPan.x; v.scrollTop -= t.clientY - fingerPan.y; fingerPan.x = t.clientX; fingerPan.y = t.clientY;
-  if (e.cancelable) e.preventDefault();
-}, { passive: false });
-$('#pages').addEventListener('touchend', () => { fingerPan = null; }, { passive: true });
 const STEP = Math.PI / 4;
 function snapShape(kind, A, B) {
   const dx = B[0] - A[0], dy = B[1] - A[1];
@@ -866,7 +843,7 @@ function armHold(i, pt) {
   i.timer = setTimeout(() => { if (ink !== i || i.held) return; i.held = true; navigator.vibrate?.(12); drawLive(i); toast(i.kind === 'ink' ? '직선' : (i.kind === 'rect' ? '정사각형' : i.kind === 'ellipse' ? '정원' : '45° 보정')); }, 480);
 }
 $('#pages').addEventListener('pointerdown', e => {
-  if (!DRAW.includes(S.tool) || e.button > 0 || ink || rejectTouch(e)) return;
+  if (!DRAW.includes(S.tool) || e.button > 0 || ink) return;
   const svg = e.target.closest('svg.top'); const p = svg && pageOf(svg); if (!p) return;
   e.preventDefault(); svg.setPointerCapture(e.pointerId);
   const pr = p.div.getBoundingClientRect(), kind = S.tool, sw = S.penW * p.vp.scale;
@@ -971,7 +948,7 @@ function eraseStroke(cx, cy) {
   }
 }
 $('#pages').addEventListener('pointerdown', e => {
-  if (S.tool !== 'eraser' || e.button > 0 || er || rejectTouch(e) || !S.doc) return;
+  if (S.tool !== 'eraser' || e.button > 0 || er || !S.doc) return;
   if (!e.target.closest('.page')) return;
   e.preventDefault(); $('#pages').setPointerCapture(e.pointerId); closePop();
   er = { id: e.pointerId, last: null, pages: new Set() }; eraseStroke(e.clientX, e.clientY);
@@ -1741,7 +1718,6 @@ function caretAt(x, y) {
 }
 $('#pages').addEventListener('pointerdown', e => {
   if (e.pointerType === 'mouse' || !TEXT_TOOLS.includes(S.tool) || textDrag || !e.isPrimary && e.pointerType === 'touch') return;
-  if (e.pointerType === 'touch' && penActive()) return;
   const page = e.target.closest('.page'); if (!page) return;
   textDrag = { id: e.pointerId, start: caretAt(e.clientX, e.clientY), moved: false, page, sl: viewer().scrollLeft, st: viewer().scrollTop };
   getSelection().removeAllRanges();
@@ -1784,7 +1760,6 @@ const holdPage = () => { const d = textDrag, v = viewer(); if (!d) return; if (v
 viewer().addEventListener('scroll', holdPage);
 $('#pages').addEventListener('touchmove', e => {
   if (!TEXT_TOOLS.includes(S.tool) || fingers(e).length > 1) return;
-  if (penActive() && ![...e.changedTouches].some(x => x.touchType === 'stylus')) return;
   if (e.cancelable) e.preventDefault();
 }, { passive: false });
 
@@ -1798,8 +1773,6 @@ function buildVMenu() {
   m.replaceChildren(
     head('보기 방식'),
     it('2쪽 연속 스크롤', S.view === 'grid2', () => setView('grid2')),
-    head('필기'),
-    it('손가락은 항상 스크롤 (펜슬로만 그리기)', S.penOnly, () => { S.penOnly = !S.penOnly; localStorage.penForce = S.penOnly ? '1' : '0'; document.body.classList.toggle('penonly', S.penOnly); }, 'menuitemcheckbox'),
     head('화면'),
     act('도구 숨기기', toggleChrome),
     act('테마: ' + THEME_LABEL[S.theme], () => { $('#btnNight').click(); }),
