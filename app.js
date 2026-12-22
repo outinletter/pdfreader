@@ -100,7 +100,7 @@ function stashActive() {
   t.searchNodes = [...$('#p-search').childNodes];
   for (const p of S.pages) { p.task?.cancel?.(); p.task = null; p.rendering = false; releaseDom(p); }
   S.rendered.clear(); S.gen++; S.searchTok++;
-  t.el.classList.add('off'); closePop(); hideSelBar();
+  t.el.classList.add('off'); closePop(); hideSelBar(); releaseTool(); // 다른 탭에서 돌아왔을 때 도구가 켜져 있지 않게
 }
 function loadTab(t) {
   activeTab = t;
@@ -116,17 +116,26 @@ function loadTab(t) {
   for (const p of S.pages) p.div.classList.remove('flash');
   renderOutline(); buildThumbs(); renderBms(); renderAnnList(); updateBmBtn(); updateOutlineActive(); updateZoomUi(); updateUndoUi();
   if (S.tab === 'lib') renderLib();
-  restoreTool(S.meta); renderTabs(); persistTabs();
+  renderTabs(); persistTabs();
 }
-function activateTab(t) { if (t === activeTab) return; stashActive(); loadTab(t); viewer().focus(); }
+function activateTab(t) { if (t === activeTab) return; if (t.lazy) { loadLazyTab(t); return; } stashActive(); loadTab(t); viewer().focus(); }
+async function loadLazyTab(t) { // 앱을 열 때 복원한 탭은 이름만 보여 두고, 처음 열 때(눌렀을 때) 문서를 읽는다
+  if (t.loading) return; t.loading = true;
+  try {
+    const [meta, rec] = await Promise.all([dbGet('meta', t.id), dbGet('files', t.id)]);
+    if (!tabs.includes(t)) return;
+    if (!meta || !rec) { tabs.splice(tabs.indexOf(t), 1); renderTabs(); persistTabs(); toast('보관된 파일을 찾을 수 없습니다'); return; }
+    await openDoc(t.id, rec.blob, meta, t);
+  } finally { t.loading = false; }
+}
 function closeTab(t) {
   const i = tabs.indexOf(t), wasActive = t === activeTab;
-  const doc = wasActive ? S.doc : t.doc, pages = wasActive ? S.pages : t.pages, meta = wasActive ? S.meta : t.meta;
+  const doc = wasActive ? S.doc : t.doc, pages = (wasActive ? S.pages : t.pages) || [], meta = wasActive ? S.meta : t.meta;
   if (meta) dbPut('meta', meta).catch(() => { });
   for (const p of pages) p.task?.cancel?.();
-  doc?.destroy?.(); t.el.remove(); tabs.splice(i, 1);
+  doc?.destroy?.(); t.el?.remove(); tabs.splice(i, 1);
   if (wasActive) {
-    S.gen++; S.searchTok++; activeTab = null; Object.assign(S, freshDocFields()); closePop(); hideSelBar(); updateUndoUi();
+    S.gen++; S.searchTok++; activeTab = null; Object.assign(S, freshDocFields()); closePop(); hideSelBar(); releaseTool(); updateUndoUi();
     const next = tabs[i] || tabs[i - 1];
     if (next) loadTab(next); else showEmpty();
   }
@@ -182,7 +191,7 @@ async function openFromLibrary(id) {
   if (!meta || !rec) { toast('보관된 파일을 찾을 수 없습니다'); return; }
   await openDoc(id, rec.blob, meta);
 }
-async function openDoc(id, blob, meta) {
+async function openDoc(id, blob, meta, slot) {
   await saveMetaNow();
   const buf = new Uint8Array(await blob.arrayBuffer());
   toast('여는 중…');
@@ -193,9 +202,10 @@ async function openDoc(id, blob, meta) {
   };
   let doc;
   try { doc = await task.promise; } catch (e) { toast('PDF를 열 수 없습니다: ' + (e.message || e)); return; }
+  if (slot && !tabs.includes(slot)) { doc.destroy(); return; } // 여는 동안 탭을 닫은 경우
   stashActive();
   const docEl = el('div', { class: 'doc' }); $('#pages').append(docEl);
-  const tab = { id, meta, name: meta.name, el: docEl }; tabs.push(tab); activeTab = tab;
+  const tab = slot || { id }; Object.assign(tab, { meta, name: meta.name, el: docEl, lazy: false }); if (!slot) tabs.push(tab); activeTab = tab;
   Object.assign(S, freshDocFields(), { doc, id, meta, el: docEl });
   histInit();
   S.searchTok++; $('#p-search').replaceChildren();
@@ -221,7 +231,7 @@ async function openDoc(id, blob, meta) {
   fitIfNeeded(); layout();
   $('#viewer').scrollTop = 0;
   gotoPage(clamp(meta.lastPage || 1, 1, n), null, true);
-  buildThumbs(); loadOutline(); renderBms(); renderAnnList(); renderLib(); updateBmBtn(); restoreTool(meta); renderTabs(); persistTabs();
+  buildThumbs(); loadOutline(); renderBms(); renderAnnList(); renderLib(); updateBmBtn(); renderTabs(); persistTabs();
   if (S.tab === 'outline' && !S.outline?.length) setTab('bms', false);
   $('#viewer').focus();
 }
@@ -635,10 +645,8 @@ function deleteAnn(id) { const i = S.meta.annots.findIndex(a => a.id === id); if
 document.addEventListener('pointerdown', e => { if (!$('#pop').hidden && !e.target.closest('#pop') && !e.target.closest('.note,.cmt,.item')) closePop(); });
 
 /* ---------- annotations: tools / click / ink ---------- */
-let restoringTool = false;
 function setTool(t) {
   S.tool = S.tool === t ? null : t;
-  if (S.meta && !restoringTool) { S.meta.tool = S.tool; saveMeta(); } // 문서별 마지막 도구 기억
   $$('.tool').forEach(b => { const on = b.dataset.tool === S.tool; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
   document.body.className = document.body.className.replace(/\btool-\w+/g, '').trim();
   if (S.tool) document.body.classList.add('tool-' + S.tool);
@@ -650,31 +658,24 @@ function setTool(t) {
   if (textTool && selectionInfo()) { makeTextAnns(S.tool, S.color); toast(TYPE_LABEL[S.tool] + ' 적용됨'); }
   else if (S.tool) getSelection().removeAllRanges();
   hideSelBar();
-  if (S.tool && !restoringTool) toast({ hl: '형광펜: 글자를 드래그하세요', ul: '밑줄: 글자를 드래그하세요', st: '취소선: 글자를 드래그하세요', note: '메모: 놓을 위치를 누르세요', ink: '펜: 화면에 그리세요', rect: '사각형: 끌어서 그리세요', ellipse: '원: 끌어서 그리세요', arrow: '화살표: 시작점에서 끝점까지 끄세요', line: '직선: 끌어서 그리세요 (길게 누르면 45° 보정)', eraser: '지우개: 지울 곳을 문지르세요', text: '텍스트: 넣을 위치를 누르세요 · 누르면 편집, 끌면 이동' }[S.tool]);
+  if (S.tool) toast({ hl: '형광펜: 글자를 드래그하세요', ul: '밑줄: 글자를 드래그하세요', st: '취소선: 글자를 드래그하세요', note: '메모: 놓을 위치를 누르세요', ink: '펜: 화면에 그리세요', rect: '사각형: 끌어서 그리세요', ellipse: '원: 끌어서 그리세요', arrow: '화살표: 시작점에서 끝점까지 끄세요', line: '직선: 끌어서 그리세요 (길게 누르면 45° 보정)', eraser: '지우개: 지울 곳을 문지르세요', text: '텍스트: 넣을 위치를 누르세요 · 누르면 편집, 끌면 이동' }[S.tool]);
 }
 $$('.tool').forEach(b => b.onclick = () => setTool(b.dataset.tool));
-// 문서를 열거나 탭을 바꿀 때 그 문서에서 마지막으로 쓴 도구로 되돌린다(저장된 적 없는 문서는 현재 도구 유지)
-function restoreTool(meta) {
-  if (!meta || meta.tool === undefined) return;
-  const want = meta.tool || null; restoringTool = true;
-  try { if (S.tool && S.tool !== want) setTool(S.tool); if (want && S.tool !== want) setTool(want); if (!want) applyToolStyle(S.tool); } finally { restoringTool = false; }
-  syncToolbar();
-}
+function releaseTool() { if (S.tool) { setTool(S.tool); syncToolbar(); } } // 탭을 떠나거나 닫을 때 도구 선택 해제(setTool은 토글)
 $('#penW').onchange = e => { S.penW = +e.target.value; rememberToolStyle(); }; $('#penW').style.display = 'none';
-// 도구별 마지막 색·굵기를 기억(앱을 다시 열어도 유지). 투명도는 S.opac, 텍스트 서식은 S.txt 에 따로 저장됨
+// 도구별 마지막 색·굵기를 기억(앱을 다시 열어도 유지, 문서 구분 없이 전역). 투명도는 S.opac, 텍스트 서식은 S.txt 에 따로 저장됨
 const STYLE_TOOLS = [...TEXT_TOOLS, 'ink', ...SHAPES, 'note'];
 try { S.ts = JSON.parse(localStorage.toolStyle || '{}'); } catch { S.ts = {}; }
-function rememberToolStyle() { // 도구별 마지막 색·굵기: 문서마다 따로 기억(meta.ts), 새 문서의 기본값용으로 전역(localStorage)에도 저장
+function rememberToolStyle() {
   if (!STYLE_TOOLS.includes(S.tool)) return; S.ts[S.tool] = { color: S.color, penW: S.penW }; localStorage.toolStyle = JSON.stringify(S.ts);
-  if (S.meta) { (S.meta.ts ||= {})[S.tool] = { color: S.color, penW: S.penW }; saveMeta(); }
 }
 function applyToolStyle(t) {
-  const st = S.meta?.ts?.[t] || S.ts[t]; if (!st) return;
+  const st = S.ts[t]; if (!st) return;
   if (COLORS.includes(st.color)) S.color = st.color; if (st.penW) S.penW = st.penW;
   $$('#colors .swatch').forEach((b, i) => { const on = COLORS[i] === S.color; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
   $('#penW').value = S.penW;
 }
-const toolColor = t => S.meta?.ts?.[t]?.color || S.ts[t]?.color || COLORS[0];
+const toolColor = t => S.ts[t]?.color || COLORS[0];
 function syncOpac() { const v = Math.round(S.opac[S.tool] * 100); $('#opac').value = v; $('#opacV').textContent = v + '%'; }
 $('#opac').addEventListener('input', e => { $('#opacV').textContent = e.target.value + '%'; });
 $('#opac').addEventListener('change', e => {
@@ -1836,8 +1837,10 @@ initIcons(); setTab(S.tab, false); renderBms(); renderAnnList(); renderOutline()
 (async () => { // 지난번에 열어 둔 탭 복원 (보관함에서 읽으므로 오프라인에서도 동작)
   try {
     const st = JSON.parse(localStorage.openTabs || 'null'); if (!st?.ids?.length) return;
-    for (const id of st.ids) await openFromLibrary(id);
-    const a = tabs.find(t => t.id === st.active); if (a) activateTab(a);
+    const metas = await Promise.all(st.ids.map(id => dbGet('meta', id).catch(() => null))); // 이름만 읽어 탭을 먼저 보여 주고, 문서는 보던 탭만 바로 연다(나머지는 누를 때)
+    st.ids.forEach((id, i) => { if (metas[i] && !tabs.some(t => t.id === id)) tabs.push({ id, name: metas[i].name, meta: null, el: null, lazy: true }); });
+    renderTabs();
+    const a = tabs.find(t => t.id === st.active) || tabs[0]; if (a) activateTab(a);
   } catch { }
 })();
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => { });
