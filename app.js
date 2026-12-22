@@ -1924,7 +1924,7 @@ syncToolbar();
 
 /* ---------- 화면 양옆 탭으로 쪽 넘김 (도구를 끈 상태, 손가락·펜슬) ---------- */
 function edgeSide(x) { // 왼쪽 -1, 오른쪽 1, 가운데 0
-  const r = viewer().getBoundingClientRect(), w = Math.max(64, r.width * 0.2);
+  const r = viewer().getBoundingClientRect(), w = Math.max(44, Math.min(100, r.width * 0.1));
   return x < r.left + w ? -1 : x > r.right - w ? 1 : 0;
 }
 let edgeTap = null, edgeTurned = -1000;
