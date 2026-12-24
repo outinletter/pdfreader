@@ -249,15 +249,19 @@ function fitScale(mode) {
   const w = (v.clientWidth - 28) / sumW, h = (v.clientHeight - 28) / maxH;
   return clamp(S.view === 'hscroll' ? h : mode === 'width' ? w : Math.min(w, h), 0.25, 5);
 }
-function pageScale(p) { // 폭 맞춤이면 쪽마다 자기 가로폭에 맞춰, 세로·가로 쪽이 섞여도 좌우로 밀리지 않게 한다
-  if (S.fit === 'width' && (S.view === 'scroll' || S.view === 'single')) return clamp(($('#viewer').clientWidth - 28) / baseSize(p).width, 0.25, 5);
-  return S.scale;
+// 고정 배율(S.scale)이 기준이고, 그 배율로 화면 폭을 넘는 쪽(가로 쪽 등)만 폭에 맞게 줄인다. 연속 스크롤·한 쪽 보기에서
+// 가장 좁은 쪽도 넘칠 만큼 일부러 크게 확대한 경우(S.scale이 그보다 큼)는 줄이지 않고 좌우로 움직이게 둔다
+function shrinkCtx() {
+  if (S.view !== 'scroll' && S.view !== 'single' || S.fit === 'page') return null;
+  const cw = Math.max(100, $('#viewer').clientWidth - 28), ws = S.pages.map(p => baseSize(p).width);
+  const minW = ws.reduce((m, w) => Math.min(m, w), Infinity);
+  return S.scale <= cw / minW + 0.001 ? { cw, ws } : null;
 }
 function layout(keep = false) {
-  S.gen++;
+  S.gen++; const sh = shrinkCtx();
   for (const p of S.pages) {
     p.task?.cancel?.(); p.task = null; p.rendering = false;
-    p.vp = p.obj.getViewport({ scale: pageScale(p), rotation: (p.obj.rotate + S.rot) % 360 });
+    p.vp = p.obj.getViewport({ scale: sh ? Math.min(S.scale, sh.cw / sh.ws[p.num - 1]) : S.scale, rotation: (p.obj.rotate + S.rot) % 360 });
     p.div.style.width = p.vp.width + 'px'; p.div.style.height = p.vp.height + 'px';
     p.div.style.setProperty('--scale-factor', p.vp.scale); p.div.style.setProperty('--total-scale-factor', p.vp.scale);
     releaseDom(p, keep && S.rendered.has(p.num - 1));
