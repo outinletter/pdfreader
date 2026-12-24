@@ -249,19 +249,20 @@ function fitScale(mode) {
   const w = (v.clientWidth - 28) / sumW, h = (v.clientHeight - 28) / maxH;
   return clamp(S.view === 'hscroll' ? h : mode === 'width' ? w : Math.min(w, h), 0.25, 5);
 }
-// 고정 배율(S.scale)이 기준이고, 그 배율로 화면 폭을 넘는 쪽(가로 쪽 등)만 폭에 맞게 줄인다. 연속 스크롤·한 쪽 보기에서
-// 가장 좁은 쪽도 넘칠 만큼 일부러 크게 확대한 경우(S.scale이 그보다 큼)는 줄이지 않고 좌우로 움직이게 둔다
+// 고정 배율(S.scale)이 기준이다. 폭 맞춤 기준 약간 확대한 상태(LOCK_X배까지)는 좌우로 움직이지 않게 가운데에 두고(가장자리 여백이 잘림),
+// 그 폭을 넘는 쪽(가로 쪽 등)만 그 폭으로 줄인다. 연속 스크롤·한 쪽 보기에만 적용, 그보다 더 확대하면 줄이지 않고 좌우로 움직일 수 있다
+const LOCK_X = 1.15;
 function shrinkCtx() {
   if (S.view !== 'scroll' && S.view !== 'single' || S.fit === 'page') return null;
-  const cw = Math.max(100, $('#viewer').clientWidth - 28), ws = S.pages.map(p => baseSize(p).width);
+  const cap = Math.max(100, $('#viewer').clientWidth - 28) * (S.fit === 'width' ? 1 : LOCK_X), ws = S.pages.map(p => baseSize(p).width);
   const minW = ws.reduce((m, w) => Math.min(m, w), Infinity);
-  return S.scale <= cw / minW + 0.001 ? { cw, ws } : null;
+  return S.scale <= cap / minW + 0.001 ? { cap, ws } : null;
 }
 function layout(keep = false) {
   S.gen++; const sh = shrinkCtx();
   for (const p of S.pages) {
     p.task?.cancel?.(); p.task = null; p.rendering = false;
-    p.vp = p.obj.getViewport({ scale: sh ? Math.min(S.scale, sh.cw / sh.ws[p.num - 1]) : S.scale, rotation: (p.obj.rotate + S.rot) % 360 });
+    p.vp = p.obj.getViewport({ scale: sh ? Math.min(S.scale, sh.cap / sh.ws[p.num - 1]) : S.scale, rotation: (p.obj.rotate + S.rot) % 360 });
     p.div.style.width = p.vp.width + 'px'; p.div.style.height = p.vp.height + 'px';
     p.div.style.setProperty('--scale-factor', p.vp.scale); p.div.style.setProperty('--total-scale-factor', p.vp.scale);
     releaseDom(p, keep && S.rendered.has(p.num - 1));
@@ -272,8 +273,10 @@ function layout(keep = false) {
 // 문서가 화면 너비 안에 들어오면 좌우로 움직이지 않게 한다(가로 스크롤 보기는 제외)
 function updateNoX() {
   const v = $('#viewer'); if (!v) return;
-  const nox = S.view !== 'hscroll' && v.scrollWidth <= v.clientWidth + 2;
-  v.classList.toggle('nox', nox); if (nox && v.scrollLeft) v.scrollLeft = 0;
+  const maxW = S.pages.reduce((m, p) => Math.max(m, p.vp?.width || 0), 0), paged1 = S.view === 'scroll' || S.view === 'single';
+  const nox = S.view !== 'hscroll' && (v.scrollWidth <= v.clientWidth + 2 || paged1 && S.fit !== 'page' && maxW <= (v.clientWidth - 28) * LOCK_X + 2);
+  v.classList.toggle('nox', nox);
+  if (nox) { const c = Math.max(0, (v.scrollWidth - v.clientWidth) / 2); if (Math.abs(v.scrollLeft - c) > 1) v.scrollLeft = c; } // 약간 확대했을 때는 가운데 고정
 }
 { const ro = new ResizeObserver(updateNoX); ro.observe($('#pages')); ro.observe($('#viewer')); }
 function releaseDom(p, keepCv = false) {
