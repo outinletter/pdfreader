@@ -249,11 +249,15 @@ function fitScale(mode) {
   const w = (v.clientWidth - 28) / sumW, h = (v.clientHeight - 28) / maxH;
   return clamp(S.view === 'hscroll' ? h : mode === 'width' ? w : Math.min(w, h), 0.25, 5);
 }
+function pageScale(p) { // 폭 맞춤이면 쪽마다 자기 가로폭에 맞춰, 세로·가로 쪽이 섞여도 좌우로 밀리지 않게 한다
+  if (S.fit === 'width' && (S.view === 'scroll' || S.view === 'single')) return clamp(($('#viewer').clientWidth - 28) / baseSize(p).width, 0.25, 5);
+  return S.scale;
+}
 function layout(keep = false) {
   S.gen++;
   for (const p of S.pages) {
     p.task?.cancel?.(); p.task = null; p.rendering = false;
-    p.vp = p.obj.getViewport({ scale: S.scale, rotation: (p.obj.rotate + S.rot) % 360 });
+    p.vp = p.obj.getViewport({ scale: pageScale(p), rotation: (p.obj.rotate + S.rot) % 360 });
     p.div.style.width = p.vp.width + 'px'; p.div.style.height = p.vp.height + 'px';
     p.div.style.setProperty('--scale-factor', p.vp.scale); p.div.style.setProperty('--total-scale-factor', p.vp.scale);
     releaseDom(p, keep && S.rendered.has(p.num - 1));
