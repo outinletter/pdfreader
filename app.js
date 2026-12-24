@@ -137,7 +137,7 @@ function closeTab(t) {
   if (wasActive) {
     S.gen++; S.searchTok++; activeTab = null; Object.assign(S, freshDocFields()); closePop(); hideSelBar(); releaseTool(); updateUndoUi();
     const next = tabs[i] || tabs[i - 1];
-    if (next) loadTab(next); else showEmpty();
+    if (next && !next.lazy) loadTab(next); else { showEmpty(); if (next) loadLazyTab(next); } // 다음 탭이 아직 안 연 탭이면 그 문서를 읽어서 연다
   }
   renderTabs(); persistTabs();
 }
