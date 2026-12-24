@@ -276,13 +276,8 @@ function updateNoX() {
   const maxW = S.pages.reduce((m, p) => Math.max(m, p.vp?.width || 0), 0), paged1 = S.view === 'scroll' || S.view === 'single';
   const nox = S.view !== 'hscroll' && (v.scrollWidth <= v.clientWidth + 2 || paged1 && S.fit !== 'page' && maxW <= (v.clientWidth - 28) * LOCK_X + 2);
   v.classList.toggle('nox', nox);
-  centerX();
+  if (nox && v.scrollLeft) v.scrollLeft = 0; // 가운데 정렬은 CSS(#viewer.nox #pages)가 하므로 스크롤 위치를 계속 고칠 필요 없음(고치면 스크롤이 떨림)
 }
-function centerX() { // 좌우 이동이 잠긴 상태에서는 문서를 항상 가운데에 둔다
-  const v = $('#viewer'); if (!v?.classList.contains('nox')) return;
-  const c = Math.max(0, (v.scrollWidth - v.clientWidth) / 2); if (Math.abs(v.scrollLeft - c) > 1) v.scrollLeft = c;
-}
-$('#viewer').addEventListener('scroll', centerX, { passive: true });
 { const ro = new ResizeObserver(updateNoX); ro.observe($('#pages')); ro.observe($('#viewer')); }
 function releaseDom(p, keepCv = false) {
   if (!keepCv) p.cv.replaceChildren(); p.text.replaceChildren(); p.lnk?.replaceChildren(); p.below.replaceChildren(); p.top.replaceChildren(); p.rendered = false;

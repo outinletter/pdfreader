@@ -772,3 +772,5 @@ dialog.info.about .irow b{word-break:keep-all}
 .dtab .dx{align-self:stretch;height:auto;min-height:0;min-width:34px;width:34px;padding:0;border-radius:0;background:transparent !important;position:relative;isolation:isolate;display:grid;place-items:center}
 .dtab .dx::before{content:"";position:absolute;z-index:-1;left:50%;top:50%;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;background:transparent;transition:background .15s}
 .dtab .dx:hover::before,.dtab .dx:active::before{background:var(--hov)}
+/* 좌우 이동이 잠긴 상태: 문서가 화면보다 약간 넓어도 스크롤 위치를 건드리지 않고 양쪽을 같은 만큼 자르며 가운데 정렬 */
+#viewer.nox #pages{min-width:0}
