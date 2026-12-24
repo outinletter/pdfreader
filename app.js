@@ -276,8 +276,13 @@ function updateNoX() {
   const maxW = S.pages.reduce((m, p) => Math.max(m, p.vp?.width || 0), 0), paged1 = S.view === 'scroll' || S.view === 'single';
   const nox = S.view !== 'hscroll' && (v.scrollWidth <= v.clientWidth + 2 || paged1 && S.fit !== 'page' && maxW <= (v.clientWidth - 28) * LOCK_X + 2);
   v.classList.toggle('nox', nox);
-  if (nox) { const c = Math.max(0, (v.scrollWidth - v.clientWidth) / 2); if (Math.abs(v.scrollLeft - c) > 1) v.scrollLeft = c; } // 약간 확대했을 때는 가운데 고정
+  centerX();
 }
+function centerX() { // 좌우 이동이 잠긴 상태에서는 문서를 항상 가운데에 둔다
+  const v = $('#viewer'); if (!v?.classList.contains('nox')) return;
+  const c = Math.max(0, (v.scrollWidth - v.clientWidth) / 2); if (Math.abs(v.scrollLeft - c) > 1) v.scrollLeft = c;
+}
+$('#viewer').addEventListener('scroll', centerX, { passive: true });
 { const ro = new ResizeObserver(updateNoX); ro.observe($('#pages')); ro.observe($('#viewer')); }
 function releaseDom(p, keepCv = false) {
   if (!keepCv) p.cv.replaceChildren(); p.text.replaceChildren(); p.lnk?.replaceChildren(); p.below.replaceChildren(); p.top.replaceChildren(); p.rendered = false;
@@ -1689,7 +1694,7 @@ viewer().addEventListener('touchmove', e => {
     } else if (move > 14) g.mode = 'pan'; else return;
     g.lx = m.x; g.ly = m.y;
   }
-  if (g.mode === 'pan') { const v = viewer(); v.scrollLeft -= m.x - g.lx; v.scrollTop -= m.y - g.ly; g.lx = m.x; g.ly = m.y; }
+  if (g.mode === 'pan') { const v = viewer(); if (!v.classList.contains('nox')) v.scrollLeft -= m.x - g.lx; v.scrollTop -= m.y - g.ly; g.lx = m.x; g.ly = m.y; }
   else {
     // 핀치는 기본 맞춤 크기의 50%~200% 안에서 (버튼으로 이미 벗어난 배율은 그대로 두고 더 벗어나지 않게)
     const base = fitScale(S.fit || (isPaged() ? 'page' : 'width'));
@@ -1713,7 +1718,7 @@ const endPinch = e => {
   if (g.mode !== 'zoom') return;
   setScale(S.scale * g.r, null);
   const pr = g.pg.div.getBoundingClientRect();
-  v.scrollLeft += pr.left + g.fx * pr.width - g.mx; v.scrollTop += pr.top + g.fy * pr.height - g.my;
+  if (!v.classList.contains('nox')) v.scrollLeft += pr.left + g.fx * pr.width - g.mx; v.scrollTop += pr.top + g.fy * pr.height - g.my;
 };
 viewer().addEventListener('touchend', endPinch); viewer().addEventListener('touchcancel', endPinch);
 viewer().addEventListener('gesturestart', e => e.preventDefault());
