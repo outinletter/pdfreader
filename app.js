@@ -790,6 +790,11 @@ function textEditor(p, x, y, a = null) {
 // 텍스트 선택: 점선 테두리 + 작은 메뉴(편집·삭제)만. 선택한 텍스트를 다시 누르면 편집, 끌면 이동
 var txtSel = null; // drawAnn이 먼저 불려도 되도록 var
 function clearTxtSel() { txtSel?.box.remove(); txtSel?.menu.remove(); txtSel = null; }
+async function copyText(text) { // 클립보드에 글자 복사(권한이 없으면 임시 입력칸으로 복사)
+  try { await navigator.clipboard.writeText(text); toast('복사됨'); return; } catch { }
+  const ta = el('textarea', { style: 'position:fixed;left:-9999px;top:0;opacity:0' }); ta.value = text; document.body.append(ta); ta.select();
+  let ok = false; try { ok = document.execCommand('copy'); } catch { } ta.remove(); toast(ok ? '복사됨' : '복사하지 못했습니다');
+}
 function selectTxt(p, a) {
   clearTxtSel();
   const t = p.top.querySelector(`.ftxt[data-id="${a.id}"]`); if (!t) return;
@@ -797,6 +802,7 @@ function selectTxt(p, a) {
   const box = el('div', { class: 'ftselbox', style: `left:${bb.x - pd}px;top:${bb.y - pd}px;width:${bb.width + pd * 2}px;height:${bb.height + pd * 2}px` });
   const menu = el('div', { class: 'ftsel', role: 'menu' },
     el('button', { text: '편집', onclick: e => { e.stopPropagation(); clearTxtSel(); textEditor(p, 0, 0, a); } }),
+    el('button', { text: '복사', onclick: e => { e.stopPropagation(); copyText(a.text || ''); clearTxtSel(); } }),
     el('button', { class: 'fdel', text: '삭제', onclick: e => { e.stopPropagation(); clearTxtSel(); deleteAnn(a.id); } }));
   for (const t2 of ['pointerdown', 'click']) menu.addEventListener(t2, e => e.stopPropagation());
   p.div.append(box, menu);
