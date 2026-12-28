@@ -1732,8 +1732,25 @@ function caretAt(x, y) {
   else { const c = document.caretPositionFromPoint?.(x, y); if (c) { node = c.offsetNode; offset = c.offset; } }
   if (!node || node.nodeType !== 3 || !node.parentElement.closest('.textLayer')) return null;
   const b = node.parentElement.getBoundingClientRect(), pad = 12;
-  return x < b.left - pad || x > b.right + pad || y < b.top - pad || y > b.bottom + pad ? null : { node, offset };
+  if (x < b.left - pad || x > b.right + pad || y < b.top - pad || y > b.bottom + pad) return null;
+  // 브라우저가 돌려준 위치는 늘이거나 줄인 글자층에서 한두 글자 어긋나므로, 글자별 실제 위치로 가장 가까운 경계를 다시 고른다
+  const rg = document.createRange(); let best = offset, bd = Infinity;
+  for (let i = 0; i < node.length; i++) {
+    rg.setStart(node, i); rg.setEnd(node, i + 1); const q = rg.getBoundingClientRect(); if (!q.width) continue;
+    const dl = Math.abs(x - q.left), dr = Math.abs(x - q.right);
+    if (dl < bd) { bd = dl; best = i; } if (dr < bd) { bd = dr; best = i + 1; }
+  }
+  return { node, offset: best };
 }
+// 누른 자리가 속한 단어의 [시작, 끝] (공백·기호 위이면 그 자리 그대로)
+function wordSpan(c) {
+  const t = c.node.data, o = c.offset;
+  if (Intl.Segmenter) for (const g of new Intl.Segmenter(undefined, { granularity: 'word' }).segment(t)) {
+    if (g.isWordLike && o >= g.index && o <= g.index + g.segment.length) return [g.index, g.index + g.segment.length];
+  }
+  return [o, o];
+}
+function isForward(a, c) { const r = document.createRange(); r.setStart(a.node, a.offset); r.collapse(true); return r.comparePoint(c.node, c.offset) >= 0; }
 $('#pages').addEventListener('pointerdown', e => {
   if (e.pointerType === 'mouse' || !TEXT_TOOLS.includes(S.tool) || textDrag || !e.isPrimary && e.pointerType === 'touch') return;
   const page = e.target.closest('.page'); if (!page) return;
@@ -1744,7 +1761,9 @@ $('#pages').addEventListener('pointermove', e => {
   const d = textDrag; if (!d || e.pointerId !== d.id) return;
   const c = caretAt(e.clientX, e.clientY); if (!c) return;
   if (!d.start) { d.start = c; return; }
-  d.moved = true; getSelection().setBaseAndExtent(d.start.node, d.start.offset, c.node, c.offset);
+  d.moved = true; // 끌기는 단어 단위로 맞춘다: 시작점은 단어 앞(뒤로 끌면 뒤), 끝점은 진행 방향의 단어 끝으로
+  const fw = isForward(d.start, c), [s0, s1] = wordSpan(d.start), [c0, c1] = wordSpan(c);
+  getSelection().setBaseAndExtent(d.start.node, fw ? s0 : s1, c.node, fw ? c1 : c0);
   holdPage();
 });
 // 두 번 탭: 누른 단어 전체에 도구 적용
