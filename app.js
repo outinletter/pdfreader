@@ -533,6 +533,7 @@ function collectSelection() {
       if (r.comparePoint(tn, e) < 0 || r.comparePoint(tn, 0) > 0) continue;
       if (tn === r.startContainer) s = r.startOffset;
       if (tn === r.endContainer) e = r.endOffset;
+      while (s < e && /\s/.test(tn.data[s])) s++; while (e > s && /\s/.test(tn.data[e - 1])) e--; // 앞뒤 공백은 칠하지 않음
       // 글자 위치 오차로 단어의 첫·끝 글자 한 개가 빠지는 것을 막는다: 경계가 단어 안쪽 한 글자 이내면 단어 끝까지 포함
       if (tn === r.startContainer) { let w = s; while (w > 0 && /\S/.test(tn.data[w - 1])) w--; if (s - w <= 1) s = w; }
       if (tn === r.endContainer) { let w = e; while (w < tn.length && /\S/.test(tn.data[w])) w++; if (w - e <= 1) e = w; }
@@ -543,7 +544,7 @@ function collectSelection() {
       }
     }
     // 글자층 위치가 실제 글자보다 오른쪽으로 치우쳐 첫 글자 왼쪽이 덜 칠해지므로, 줄 양끝을 글자 높이에 비례해 조금 넓힌다
-    const rects = tidyLines(raw).map(q => { const hh = q.b - q.t; return { ...q, l: q.l - hh * 0.18, r: q.r + hh * 0.06 }; }).map(q => {
+    const rects = tidyLines(raw).map(q => { const hh = q.b - q.t; return { ...q, l: q.l - hh * 0.24, r: q.r + hh * 0.02 }; }).map(q => {
       const [x1, y1] = p.vp.convertToPdfPoint(q.l, q.t), [x2, y2] = p.vp.convertToPdfPoint(q.r, q.b);
       return [Math.min(x1, x2), Math.min(y1, y2), Math.max(x1, x2), Math.max(y1, y2)];
     });
