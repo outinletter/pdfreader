@@ -1734,6 +1734,7 @@ function caretAt(x, y) {
   const b = node.parentElement.getBoundingClientRect(), pad = 12;
   if (x < b.left - pad || x > b.right + pad || y < b.top - pad || y > b.bottom + pad) return null;
   // 브라우저가 돌려준 위치는 늘이거나 줄인 글자층에서 한두 글자 어긋나므로, 글자별 실제 위치로 가장 가까운 경계를 다시 고른다
+  x -= b.height * 0.15; // 글자층이 화면 글자보다 오른쪽으로 치우친 만큼(collectSelection의 0.18 보정과 같은 이유) 눌린 위치를 왼쪽으로 옮겨 잰다
   const rg = document.createRange(); let best = offset, bd = Infinity;
   for (let i = 0; i < node.length; i++) {
     rg.setStart(node, i); rg.setEnd(node, i + 1); const q = rg.getBoundingClientRect(); if (!q.width) continue;
