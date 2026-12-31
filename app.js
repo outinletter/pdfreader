@@ -683,8 +683,8 @@ function rememberToolStyle() {
 }
 function applyToolStyle(t) {
   const st = S.ts[t]; if (!st) return;
-  if (COLORS.includes(st.color)) S.color = st.color; if (st.penW) S.penW = st.penW;
-  $$('#colors .swatch').forEach((b, i) => { const on = COLORS[i] === S.color; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
+  if (/^#[0-9a-f]{6}$/i.test(st.color)) S.color = st.color; if (st.penW) S.penW = st.penW;
+  markColors();
   $('#penW').value = S.penW;
 }
 const toolColor = t => S.ts[t]?.color || COLORS[0];
@@ -696,6 +696,21 @@ $('#opac').addEventListener('change', e => {
 });
 $('#opacWrap').style.display = 'none'; $('#eraserSel').style.display = 'none';
 $('#colors').append(...COLORS.map((c, i) => el('button', { class: 'swatch' + (i ? '' : ' on'), role: 'radio', 'aria-label': '색상 ' + (i + 1), 'aria-checked': i === 0, onclick: ev => { S.color = c; rememberToolStyle(); if (TEXT_TOOLS.includes(S.tool) && selectionInfo()) makeTextAnns(S.tool, c); $$('#colors .swatch').forEach(s => { s.classList.remove('on'); s.setAttribute('aria-checked', false); }); ev.currentTarget.classList.add('on'); ev.currentTarget.setAttribute('aria-checked', true); } }, el('i', { style: `background:${c}` }))));
+
+// 모든 색 선택: 색 줄 마지막 칸의 색상 고르개(무지개 칸). 고른 색은 도구별로 기억되고, 미리 정한 색이 아니면 그 색이 칸에 표시됨
+const customSw = el('label', { class: 'swatch custom', title: '모든 색 고르기', 'aria-label': '색상 직접 고르기' }, el('i'), el('input', { type: 'color', 'aria-label': '색상 직접 고르기' }));
+$('#colors').append(customSw);
+function markColors() {
+  const preset = COLORS.findIndex(c => c.toLowerCase() === S.color.toLowerCase());
+  $$('#colors .swatch:not(.custom)').forEach((b, i) => { const on = i === preset; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
+  customSw.classList.toggle('on', preset < 0);
+  $('input', customSw).value = S.color; $('i', customSw).style.background = preset < 0 ? S.color : '';
+}
+$('input', customSw).addEventListener('input', e => {
+  S.color = e.target.value; rememberToolStyle(); markColors();
+  if (TEXT_TOOLS.includes(S.tool) && selectionInfo()) makeTextAnns(S.tool, S.color);
+  syncToolbar();
+});
 
 function pageOf(target) { const d = target.closest?.('.page'); return d ? S.pages[+d.dataset.n - 1] : null; }
 function annById(id) { return S.meta.annots.find(a => a.id === id); }
@@ -1951,7 +1966,25 @@ for (const [g, G] of Object.entries(GROUPS)) {
   b.addEventListener('click', () => { if (long) { long = false; return; } closePops(); setTool(G.tools.includes(S.tool) ? S.tool : G.last); }); // 다시 누르면 해제
 }
 $('#btnMark').onclick = () => { closePops(); setTool(TEXT_TOOLS.includes(S.tool) ? S.tool : markLast); }; // 마지막 형광펜 도구 켜기/끄기
-$$('#toolrow .ddarrow').forEach(a => { a.onclick = () => openTPop(a.dataset.pop, a.previousElementSibling); }); // 종류·색은 오른쪽 화살표로
+// 설정 창(#popColor)을 도구에 맞게 보여준다: 형광펜 묶음이면 종류 줄, 색이 의미 없는 도구(텍스트·지우개)면 색 줄을 숨김
+function prepDetail(mark, tool) {
+  $('#popColor .prow').style.display = mark ? '' : 'none';
+  $('#colors').style.display = tool === 'text' || tool === 'eraser' ? 'none' : '';
+}
+for (const b of [$('#btnMark'), ...$$('#toolrow > .tool')]) { // 도구 아이콘을 길게 누르면 그 도구의 세부 설정(색·굵기·투명도·지우개 방식)
+  let timer = 0; b.dataset.lp = '';
+  b.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return; b.dataset.lp = '';
+    timer = setTimeout(() => {
+      b.dataset.lp = '1'; const mark = b === $('#btnMark'), t = mark ? (TEXT_TOOLS.includes(S.tool) ? S.tool : markLast) : b.dataset.tool;
+      if (S.tool !== t) setTool(t); prepDetail(mark, t); openTPop('#popColor', b); syncToolbar(); navigator.vibrate?.(8);
+    }, 450);
+  });
+  for (const t of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(t, () => clearTimeout(timer));
+  b.addEventListener('contextmenu', e => e.preventDefault());
+  b.addEventListener('click', e => { if (b.dataset.lp) { b.dataset.lp = ''; e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+}
+$$('#toolrow .ddarrow').forEach(a => { a.onclick = () => { if (a.dataset.pop === '#popColor') prepDetail(true, S.tool); openTPop(a.dataset.pop, a.previousElementSibling); }; }); // 종류·색은 오른쪽 화살표로
 $('#btnViewMode').onclick = e => openTPop('#popView', e.currentTarget);
 $('#popShape').addEventListener('click', e => { if (e.target.closest('.tool')) { closePops(); syncToolbar(); } });
 $('#popColor').addEventListener('click', e => { if (e.target.closest('.tool')) syncToolbar(); }); // 도구를 고른 뒤 색도 바로 고를 수 있게 열어 둔다 (바깥을 누르면 닫힘)

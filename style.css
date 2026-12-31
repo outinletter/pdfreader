@@ -774,3 +774,7 @@ dialog.info.about .irow b{word-break:keep-all}
 .dtab .dx:hover::before,.dtab .dx:active::before{background:var(--hov)}
 /* 좌우 이동이 잠긴 상태: 문서가 화면보다 약간 넓어도 스크롤 위치를 건드리지 않고 양쪽을 같은 만큼 자르며 가운데 정렬 */
 #viewer.nox #pages{min-width:0}
+
+.swatch.custom{position:relative}
+.swatch.custom i{background:conic-gradient(#ff3b30,#ffd400,#34c759,#00c7ff,#5856d6,#ff2d92,#ff3b30)}
+.swatch.custom input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border:0;padding:0}
