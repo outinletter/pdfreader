@@ -475,7 +475,7 @@ function drawAnn(p) {
       const A = vp.convertToViewportPoint(a.p1[0], a.p1[1]), B = vp.convertToViewportPoint(a.p2[0], a.p2[1]), sw = a.width * vp.scale;
       p.top.append(sv(SHAPE_TAG[a.type], { class: 'ink', 'data-id': a.id, fill: 'none', stroke: a.color, 'stroke-opacity': alphaOf(a), 'stroke-width': sw, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', ...shapeAttrs(a.type, A, B, sw) }));
     } else if (a.type === 'ink') {
-      const d = a.pts.map((pt, i) => { const [x, y] = vp.convertToViewportPoint(pt[0], pt[1]); return (i ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1); }).join(' ');
+      const d = smoothD(a.pts.map(pt => vp.convertToViewportPoint(pt[0], pt[1])));
       p.top.append(sv('path', { class: 'ink', d, fill: 'none', stroke: a.color, 'stroke-opacity': alphaOf(a), 'stroke-width': a.width * vp.scale, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'data-id': a.id }));
     } else if (a.type === 'note') {
       const [x, y] = vp.convertToViewportPoint(a.pt[0], a.pt[1]);
@@ -861,12 +861,25 @@ function straighten(A, B) { // 펜 직선: 45° 배수에 가까우면 맞춘다
   const dx = B[0] - A[0], dy = B[1] - A[1], a = Math.atan2(dy, dx), r = Math.round(a / STEP) * STEP;
   if (Math.abs(a - r) > 0.14) return B; const l = Math.hypot(dx, dy); return [A[0] + l * Math.cos(r), A[1] + l * Math.sin(r)];
 }
+// 펜 모양을 부드럽게: 점들을 잇는 꺾은선 대신 각 점을 조절점으로 하고 이웃 점의 중간을 지나는 2차 곡선으로 그린다
+function smoothD(pts) {
+  const f = q => q[0].toFixed(1) + ' ' + q[1].toFixed(1), n = pts.length;
+  if (n < 3) return pts.map((q, k) => (k ? 'L' : 'M') + f(q)).join(' ');
+  let d = 'M' + f(pts[0]);
+  for (let k = 1; k < n - 1; k++) d += ` Q${f(pts[k])} ${f([(pts[k][0] + pts[k + 1][0]) / 2, (pts[k][1] + pts[k + 1][1]) / 2])}`;
+  return d + ' L' + f(pts[n - 1]);
+}
+// 손떨림 완화: 저장 전에 이웃 점과 가볍게 평균(양 끝은 유지)
+function relaxPts(pts) {
+  if (pts.length < 4) return pts;
+  return pts.map((q, k) => k === 0 || k === pts.length - 1 ? q : [pts[k - 1][0] * .25 + q[0] * .5 + pts[k + 1][0] * .25, pts[k - 1][1] * .25 + q[1] * .5 + pts[k + 1][1] * .25]);
+}
 let ink = null;
 function drawLive(i) {
   const snap = i.held || i.shift;
   if (i.kind === 'ink') {
     if (snap) { i.line = [i.pts[0], straighten(i.pts[0], i.last)]; i.path.setAttribute('d', `M${i.line[0][0].toFixed(1)} ${i.line[0][1].toFixed(1)} L${i.line[1][0].toFixed(1)} ${i.line[1][1].toFixed(1)}`); }
-    else { i.line = null; i.path.setAttribute('d', i.pts.map((q, k) => (k ? 'L' : 'M') + q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join(' ')); }
+    else { i.line = null; i.path.setAttribute('d', smoothD(i.pts)); }
   } else {
     i.shown = snap ? snapShape(i.kind, i.start, i.end) : i.end;
     for (const [k, v] of Object.entries(shapeAttrs(i.kind, i.start, i.shown, i.sw))) i.path.setAttribute(k, v);
@@ -912,7 +925,7 @@ const endInk = e => {
     S.meta.annots.push({ id: uid(), page: p.num, type: cur.kind, color: S.color, width: S.penW, alpha: S.opac[cur.kind], p1: cv(cur.start), p2: cv(B), created: Date.now() });
     annsChanged([p.num]); return;
   }
-  let pts = cur.line || cur.pts;
+  let pts = cur.line || relaxPts(relaxPts(cur.pts));
   if (pts.length === 1) pts = [pts[0], [pts[0][0] + .1, pts[0][1]]];
   S.meta.annots.push({ id: uid(), page: p.num, type: 'ink', color: S.color, width: S.penW, alpha: S.opac.ink, pts: pts.map(cv), created: Date.now() });
   annsChanged([p.num]);
