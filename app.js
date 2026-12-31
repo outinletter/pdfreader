@@ -1401,7 +1401,8 @@ function bmPattern(b) {
 }
 async function goBm(b) {
   const doc = S.doc, p = S.pages[b.page - 1]; if (!p) return;
-  const re = bmPattern(b); let y = b.y ?? null; // 제목·소제목 자동 북마크는 그 줄 위치(y)를 기억
+  // COPY OF ATS 제목 줄은 쪽 아래에 있어서, 루트 북마크는 쪽 맨 위를 보여 준다.
+  const re = b.title === 'COPY OF ATS' && !b.parent ? null : bmPattern(b); let y = b.y ?? null; // 제목·소제목 자동 북마크는 그 줄 위치(y)를 기억
   if (re) {
     const items = (await p.obj.getTextContent()).items; if (S.doc !== doc) return;
     let text = ''; const ends = items.map(x => (text += x.str + (x.hasEOL ? ' ' : '')).length);
