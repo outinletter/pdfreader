@@ -1490,6 +1490,10 @@ $('#searchIn').addEventListener('keydown', e => {
   if (e.target.value.trim() === S.query && S.results.length) goResult(S.resIdx + (e.shiftKey ? -1 : 1)); else runSearch(e.target.value);
 });
 $('#searchIn').addEventListener('search', e => { if (!e.target.value) runSearch(''); });
+{ const inp = $('#searchIn'), clr = $('#searchClr'), sync = () => { clr.hidden = !inp.value; };
+  inp.addEventListener('input', sync); new MutationObserver(sync).observe(document.body, { attributes: true, attributeFilter: ['class'] }); // 검색을 닫으면 값이 비워지므로 ✕도 숨김
+  clr.addEventListener('pointerdown', e => e.preventDefault()); // 입력칸이 포커스를 잃어 키보드가 내려가지 않게
+  clr.addEventListener('click', () => { inp.value = ''; sync(); if (S.doc && (S.query || S.results.length)) runSearch(''); setCnt(''); inp.focus(); }); }
 
 /* ---------- library (보관함) ---------- */
 async function renderLib() {
