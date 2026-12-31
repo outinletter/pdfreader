@@ -1976,12 +1976,13 @@ for (const b of [$('#btnMark'), ...$$('#toolrow > .tool')]) { // 도구 아이�
   b.addEventListener('pointerdown', e => {
     if (e.pointerType === 'mouse' && e.button !== 0) return; b.dataset.lp = '';
     timer = setTimeout(() => {
-      b.dataset.lp = '1'; const mark = b === $('#btnMark'), t = mark ? (TEXT_TOOLS.includes(S.tool) ? S.tool : markLast) : b.dataset.tool;
+      getSelection().removeAllRanges(); b.dataset.lp = '1'; const mark = b === $('#btnMark'), t = mark ? (TEXT_TOOLS.includes(S.tool) ? S.tool : markLast) : b.dataset.tool;
       if (S.tool !== t) setTool(t); prepDetail(mark, t); openTPop('#popColor', b); syncToolbar(); navigator.vibrate?.(8);
     }, 450);
   });
   for (const t of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(t, () => clearTimeout(timer));
   b.addEventListener('contextmenu', e => e.preventDefault());
+  b.addEventListener('selectstart', e => e.preventDefault());
   b.addEventListener('click', e => { if (b.dataset.lp) { b.dataset.lp = ''; e.stopImmediatePropagation(); e.preventDefault(); } }, true);
 }
 $$('#toolrow .ddarrow').forEach(a => { a.onclick = () => { if (a.dataset.pop === '#popColor') prepDetail(true, S.tool); openTPop(a.dataset.pop, a.previousElementSibling); }; }); // 종류·색은 오른쪽 화살표로

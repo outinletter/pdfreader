@@ -778,3 +778,6 @@ dialog.info.about .irow b{word-break:keep-all}
 .swatch.custom{position:relative}
 .swatch.custom i{background:conic-gradient(#ff3b30,#ffd400,#34c759,#00c7ff,#5856d6,#ff2d92,#ff3b30)}
 .swatch.custom input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border:0;padding:0}
+/* 도구 모음·설정 창은 길게 눌러도 글자·아이콘이 선택되거나 확대 메뉴가 뜨지 않게 */
+#toolrow,#toolrow *,.tpop,.tpop *:not(input):not(textarea){-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#toolrow svg,#toolrow img{pointer-events:none}
